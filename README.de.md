@@ -78,7 +78,11 @@ Melde dich mit dem Google-Konto an, dessen Drive du benutzen willst.
 - **Fertig:** der Richtlinie zu Nutzerdaten zustimmen → **Weiter** → **Erstellen**
 
 **4. App veröffentlichen**
-- [Zielgruppe](https://console.cloud.google.com/auth/audience) öffnen → **App veröffentlichen** → bestätigen
+- Zuerst [Branding](https://console.cloud.google.com/auth/branding) öffnen und zu **Anwendungsdomain** scrollen:
+  - **Startseite der Anwendung** und **Link zur Datenschutzerklärung der Anwendung:** eine eigene Seite, zum Beispiel dein GitHub-Profil (zweimal dieselbe Adresse reicht)
+  - **Autorisierte Domains** → **Domain hinzufügen:** die Domain dieser Adresse, zum Beispiel `github.com`
+  - **Speichern**
+- Dann [Zielgruppe](https://console.cloud.google.com/auth/audience) öffnen → **App veröffentlichen** → bestätigen
 - Der Veröffentlichungsstatus ist jetzt **In Produktion**
 
 > Nicht auslassen. Im Status „Test“ läuft deine Anmeldung nach 7 Tagen ab. Für den eigenen Gebrauch brauchst du keine Prüfung durch Google.
@@ -148,6 +152,7 @@ Die zwei Dateien gehören **nicht** in den Plugin-Ordner.
 
 | Problem | Lösung |
 | --- | --- |
+| **App veröffentlichen** ist ausgegraut | Die Felder auf der Branding-Seite fehlen oder sind nicht gespeichert (Schritt 4). |
 | „Noch nicht angemeldet“ | Ordnername, beide Dateinamen und den Ort prüfen (nicht im Plugin-Ordner). Unter Windows darf die Datei nicht `refresh_token.txt.txt` heißen. |
 | `redirect_uri_mismatch` im Playground | Die Adresse aus Schritt 5 fehlt, hat einen Tippfehler oder wirkt noch nicht. Kurz warten. |
 | Fenster geschlossen, ohne die JSON-Datei zu laden | Einen neuen Client erstellen (Schritt 5). |

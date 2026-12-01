@@ -78,7 +78,11 @@ Sign in with the Google account whose Drive you want to use.
 - **Finish:** agree to the user data policy → **Continue** → **Create**
 
 **4. Publish the app**
-- Open [Audience](https://console.cloud.google.com/auth/audience) → **Publish app** → confirm
+- First open [Branding](https://console.cloud.google.com/auth/branding) and scroll to **App domain**:
+  - **Application home page** and **Application privacy policy link:** a page of your own, for example your GitHub profile (the same address twice is fine)
+  - **Authorised domains** → **Add domain:** the domain of that address, for example `github.com`
+  - **Save**
+- Then open [Audience](https://console.cloud.google.com/auth/audience) → **Publish app** → confirm
 - The publishing status now says **In production**
 
 > Don't skip this. In "Testing" status your sign-in stops working after 7 days. For your own use you don't need Google's review.
@@ -148,6 +152,7 @@ The two files do **not** go into the plugin folder.
 
 | Problem | Solution |
 | --- | --- |
+| **Publish app** is greyed out | The fields on the Branding page are missing or not saved (step 4). |
 | "Not signed in yet" | Check the folder name, both file names and the location (not inside the plugin folder). On Windows, make sure the file is not called `refresh_token.txt.txt`. |
 | `redirect_uri_mismatch` in the Playground | The address in step 5 is missing, has a typo, or is not active yet. Wait a little. |
 | You closed the window without downloading the JSON file | Create a new client (step 5). |
