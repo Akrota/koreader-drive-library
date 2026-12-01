@@ -85,7 +85,7 @@ Melde dich mit dem Google-Konto an, dessen Drive du benutzen willst.
 - Dann [Zielgruppe](https://console.cloud.google.com/auth/audience) öffnen → **App veröffentlichen** → bestätigen
 - Der Veröffentlichungsstatus ist jetzt **In Produktion**
 
-> Nicht auslassen. Im Status „Test“ läuft deine Anmeldung nach 7 Tagen ab. Für den eigenen Gebrauch brauchst du keine Prüfung durch Google.
+> Nicht auslassen. Im Status „Test“ läuft deine Anmeldung nach 7 Tagen ab. Für den eigenen Gebrauch muss Google die App nicht prüfen, du siehst beim Anmelden nur eine Warnung (Schritt 7).
 
 **5. Erste Datei erzeugen**
 - [Clients](https://console.cloud.google.com/auth/clients) öffnen → **Client erstellen**

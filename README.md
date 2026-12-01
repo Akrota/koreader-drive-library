@@ -80,17 +80,17 @@ Sign in with the Google account whose Drive you want to use.
 **4. Publish the app**
 - First open [Branding](https://console.cloud.google.com/auth/branding) and scroll to **App domain**:
   - **Application home page** and **Application privacy policy link:** a page of your own, for example your GitHub profile (the same address twice is fine)
-  - **Authorised domains** → **Add domain:** the domain of that address, for example `github.com`
+  - **Authorized domains** → **Add domain:** the domain of that address, for example `github.com`
   - **Save**
 - Then open [Audience](https://console.cloud.google.com/auth/audience) → **Publish app** → confirm
 - The publishing status now says **In production**
 
-> Don't skip this. In "Testing" status your sign-in stops working after 7 days. For your own use you don't need Google's review.
+> Don't skip this. In "Testing" status your sign-in stops working after 7 days. Google doesn't have to review the app for your own use, you only see a warning when signing in (step 7).
 
 **5. Create the first file**
 - Open [Clients](https://console.cloud.google.com/auth/clients) → **Create client**
 - **Application type:** **Web application**
-- Under **Authorised redirect URIs** → **Add URI**, paste exactly:
+- Under **Authorized redirect URIs** → **Add URI**, paste exactly:
   ```
   https://developers.google.com/oauthplayground
   ```
