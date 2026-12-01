@@ -269,7 +269,11 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/25-exchange-code.png" width="480" alt="Schritt 8">
 
-**26. Schritt 8:** Der Playground springt zu Step 3: **Step 2** wieder aufklappen und den **Refresh token** in `refresh_token.txt` kopieren.
+**26. Schritt 8:** Der Playground springt zu Step 3, also **Step 2** wieder anklicken. In das Feld **Refresh token** klicken (markiert, beginnt mit `1//`), alles markieren und kopieren. Nur diesen, nicht den Access token darunter.
+
+Dann einen Texteditor öffnen, einfügen und die Datei als `refresh_token.txt` speichern: nur der Token, sonst nichts, in einer Zeile. Unter Windows darauf achten, dass sie nicht `refresh_token.txt.txt` heißt.
+
+Jetzt mit **Schritt 9** der Anleitung oben weitermachen: `client_id.json` und `refresh_token.txt` auf den E-Reader kopieren.
 
 <img src="docs/setup/26-refresh-token.png" width="480" alt="Schritt 8">
 

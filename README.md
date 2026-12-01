@@ -269,7 +269,11 @@ The screenshots show the English Google pages. Personal data is blacked out. Goo
 
 <img src="docs/setup/25-exchange-code.png" width="480" alt="Step 8">
 
-**26. Step 8:** The Playground jumps to Step 3: open **Step 2** again and copy the **Refresh token** into `refresh_token.txt`.
+**26. Step 8:** The Playground jumps to Step 3, so click **Step 2** again. Click into the **Refresh token** field (marked; it starts with `1//`), select all and copy it. Only this one, not the access token below it.
+
+Then open a text editor, paste it, and save the file as `refresh_token.txt`: just the token, nothing else, on one line. On Windows check that it is not saved as `refresh_token.txt.txt`.
+
+Now continue with **step 9** in the guide above: copy `client_id.json` and `refresh_token.txt` to the e-reader.
 
 <img src="docs/setup/26-refresh-token.png" width="480" alt="Step 8">
 
