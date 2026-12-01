@@ -174,7 +174,7 @@ Die zwei Dateien gehören **nicht** in den Plugin-Ordner.
 
 Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwärzt. Google ändert diese Seiten ab und zu, bei dir können sie also etwas anders aussehen.
 
-**1. Schritt 1:** Neues Projekt: Namen eintragen, dann **Erstellen**.
+**1. Schritt 1:** [Neues Projekt](https://console.cloud.google.com/projectcreate) öffnen: Namen eintragen, dann **Erstellen**.
 
 <img src="docs/setup/01-new-project.png" width="480" alt="Schritt 1">
 
@@ -182,11 +182,11 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/02-select-project.png" width="480" alt="Schritt 1">
 
-**3. Schritt 2:** Google Drive API: **Aktivieren**.
+**3. Schritt 2:** [Seite der Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) öffnen: **Aktivieren**.
 
 <img src="docs/setup/03-enable-drive.png" width="480" alt="Schritt 2">
 
-**4. Schritt 3:** Google Auth Platform: **Erste Schritte**.
+**4. Schritt 3:** [Google Auth Platform](https://console.cloud.google.com/auth/overview) öffnen: **Erste Schritte**.
 
 <img src="docs/setup/04-get-started.png" width="480" alt="Schritt 3">
 
@@ -206,15 +206,15 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/08-finish.png" width="480" alt="Schritt 3">
 
-**9. Schritt 4:** Unter **Zielgruppe** ist **App veröffentlichen** noch ausgegraut: Die Branding-Seite fehlt.
+**9. Schritt 4:** Unter [Zielgruppe](https://console.cloud.google.com/auth/audience) ist **App veröffentlichen** noch ausgegraut: Die Branding-Seite fehlt.
 
 <img src="docs/setup/09-publish-greyed-out.png" width="480" alt="Schritt 4">
 
-**10. Schritt 4:** **Branding**: die Adresse einer eigenen Seite (z. B. dein GitHub-Profil) in beide Link-Felder, unter **Autorisierte Domains** nur ihre Domain (z. B. `github.com`), dann **Speichern**.
+**10. Schritt 4:** [Branding](https://console.cloud.google.com/auth/branding) öffnen: die Adresse einer eigenen Seite (z. B. dein GitHub-Profil) in beide Link-Felder, unter **Autorisierte Domains** nur ihre Domain (z. B. `github.com`), dann **Speichern**.
 
 <img src="docs/setup/10-branding.png" width="480" alt="Schritt 4">
 
-**11. Schritt 4:** Zurück unter **Zielgruppe**: **App veröffentlichen**, dann bestätigen.
+**11. Schritt 4:** Zurück unter [Zielgruppe](https://console.cloud.google.com/auth/audience): **App veröffentlichen**, dann bestätigen.
 
 <img src="docs/setup/11-push-to-production.png" width="480" alt="Schritt 4">
 
@@ -222,7 +222,7 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/12-in-production.png" width="480" alt="Schritt 4">
 
-**13. Schritt 5:** **Clients**: **Client erstellen**.
+**13. Schritt 5:** [Clients](https://console.cloud.google.com/auth/clients) öffnen: **Client erstellen**.
 
 <img src="docs/setup/13-clients.png" width="480" alt="Schritt 5">
 
@@ -242,7 +242,7 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/17-json-file.png" width="480" alt="Schritt 6">
 
-**18. Schritt 6:** OAuth 2.0 Playground: das **Zahnrad**.
+**18. Schritt 6:** [OAuth 2.0 Playground](https://developers.google.com/oauthplayground) öffnen: das **Zahnrad**.
 
 <img src="docs/setup/18-playground.png" width="480" alt="Schritt 6">
 

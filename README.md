@@ -174,7 +174,7 @@ The two files do **not** go into the plugin folder.
 
 The screenshots show the English Google pages. Personal data is blacked out. Google changes these pages now and then, so they may look a little different for you.
 
-**1. Step 1:** New project: enter the name, then **Create**.
+**1. Step 1:** Open [New project](https://console.cloud.google.com/projectcreate): enter the name, then **Create**.
 
 <img src="docs/setup/01-new-project.png" width="480" alt="Step 1">
 
@@ -182,11 +182,11 @@ The screenshots show the English Google pages. Personal data is blacked out. Goo
 
 <img src="docs/setup/02-select-project.png" width="480" alt="Step 1">
 
-**3. Step 2:** Google Drive API: **Enable**.
+**3. Step 2:** Open the [Google Drive API page](https://console.cloud.google.com/apis/library/drive.googleapis.com): **Enable**.
 
 <img src="docs/setup/03-enable-drive.png" width="480" alt="Step 2">
 
-**4. Step 3:** Google Auth Platform: **Get started**.
+**4. Step 3:** Open [Google Auth Platform](https://console.cloud.google.com/auth/overview): **Get started**.
 
 <img src="docs/setup/04-get-started.png" width="480" alt="Step 3">
 
@@ -206,15 +206,15 @@ The screenshots show the English Google pages. Personal data is blacked out. Goo
 
 <img src="docs/setup/08-finish.png" width="480" alt="Step 3">
 
-**9. Step 4:** On **Audience**, **Publish app** is still greyed out: the Branding page is missing.
+**9. Step 4:** On [Audience](https://console.cloud.google.com/auth/audience), **Publish app** is still greyed out: the Branding page is missing.
 
 <img src="docs/setup/09-publish-greyed-out.png" width="480" alt="Step 4">
 
-**10. Step 4:** **Branding**: the address of a page of your own (e.g. your GitHub profile) in both link fields, under **Authorized domains** only its domain (e.g. `github.com`), then **Save**.
+**10. Step 4:** Open [Branding](https://console.cloud.google.com/auth/branding): the address of a page of your own (e.g. your GitHub profile) in both link fields, under **Authorized domains** only its domain (e.g. `github.com`), then **Save**.
 
 <img src="docs/setup/10-branding.png" width="480" alt="Step 4">
 
-**11. Step 4:** Back on **Audience**: **Publish app**, then **Confirm**.
+**11. Step 4:** Back on [Audience](https://console.cloud.google.com/auth/audience): **Publish app**, then **Confirm**.
 
 <img src="docs/setup/11-push-to-production.png" width="480" alt="Step 4">
 
@@ -222,7 +222,7 @@ The screenshots show the English Google pages. Personal data is blacked out. Goo
 
 <img src="docs/setup/12-in-production.png" width="480" alt="Step 4">
 
-**13. Step 5:** **Clients**: **Create client**.
+**13. Step 5:** Open [Clients](https://console.cloud.google.com/auth/clients): **Create client**.
 
 <img src="docs/setup/13-clients.png" width="480" alt="Step 5">
 
@@ -242,7 +242,7 @@ The screenshots show the English Google pages. Personal data is blacked out. Goo
 
 <img src="docs/setup/17-json-file.png" width="480" alt="Step 6">
 
-**18. Step 6:** OAuth 2.0 Playground: the **gear icon**.
+**18. Step 6:** Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground): the **gear icon**.
 
 <img src="docs/setup/18-playground.png" width="480" alt="Step 6">
 
