@@ -172,13 +172,15 @@ The two files do **not** go into the plugin folder.
 <details>
 <summary><b>Step-by-step guide with pictures</b> (the same steps, with screenshots)</summary>
 
-The screenshots show the English Google pages. Personal data is blacked out. Google changes these pages now and then, so they may look a little different for you.
+The screenshots show the English Google pages. Personal data is hidden. Google changes these pages now and then, so they may look a little different for you.
 
-**1. Step 1:** Open [New project](https://console.cloud.google.com/projectcreate): enter the name, then **Create**.
+In the pictures the project and app are called `KOReader Drive Test`. Use `KOReader Drive` for yours. Sign in with the Google account whose Drive you want to use, and check every time that **KOReader Drive** is the selected project at the top of the page.
+
+**1. Step 1:** Open [New project](https://console.cloud.google.com/projectcreate): type `KOReader Drive` as **Project name**, then **Create**.
 
 <img src="docs/setup/01-new-project.png" width="480" alt="Step 1">
 
-**2. Step 1:** Google stays on your old project: click **Select Project** in the notification.
+**2. Step 1:** Google stays on your old project: click **Select Project** in the notification (bell icon, top right), or pick `KOReader Drive` in the project list at the top.
 
 <img src="docs/setup/02-select-project.png" width="480" alt="Step 1">
 
@@ -190,7 +192,7 @@ The screenshots show the English Google pages. Personal data is blacked out. Goo
 
 <img src="docs/setup/04-get-started.png" width="480" alt="Step 3">
 
-**5. Step 3:** Type the app name, pick your email from the list, then **Next**.
+**5. Step 3:** Type `KOReader Drive` as **App name**, pick your email from the list under **User support email**, then **Next**.
 
 <img src="docs/setup/05-app-information.png" width="480" alt="Step 3">
 
@@ -218,7 +220,7 @@ The screenshots show the English Google pages. Personal data is blacked out. Goo
 
 <img src="docs/setup/11-push-to-production.png" width="480" alt="Step 4">
 
-**12. Step 4:** The status now says **In production**.
+**12. Step 4:** The status now says **In production**. Don't skip this: in "Testing" status your sign-in would stop working after 7 days.
 
 <img src="docs/setup/12-in-production.png" width="480" alt="Step 4">
 
@@ -234,15 +236,15 @@ The screenshots show the English Google pages. Personal data is blacked out. Goo
 
 <img src="docs/setup/15-redirect-uri.png" width="480" alt="Step 5">
 
-**16. Step 5:** **Download JSON**, then **OK**. The secret is shown only this once.
+**16. Step 5:** **Download JSON**, then **OK**. Google shows the secret only this once. The downloaded file is called `client_secret_….json`: rename it to `client_id.json`.
 
 <img src="docs/setup/16-client-created.png" width="480" alt="Step 5">
 
-**17. Step 6:** The downloaded file, opened in a text editor (rename it to `client_id.json`). You need the two marked values: the text in quotes after `"client_id":` and after `"client_secret":`, each without the quotes.
+**17. Step 6:** The downloaded file, opened in a text editor (rename it to `client_id.json`). You need the two marked values: the text in quotes after `"client_id":` and after `"client_secret":`, each without the quotes. Example: from `"client_id":"123-abc.apps.googleusercontent.com"` you copy only `123-abc.apps.googleusercontent.com`.
 
 <img src="docs/setup/17-json-file.png" width="480" alt="Step 6">
 
-**18. Step 6:** Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground): the **gear icon**.
+**18. Step 6:** Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground): the **gear icon**. The client from step 5 can take 5 minutes (sometimes a few hours) to work; if you get `redirect_uri_mismatch` later, wait a little and try again.
 
 <img src="docs/setup/18-playground.png" width="480" alt="Step 6">
 
@@ -254,7 +256,7 @@ The screenshots show the English Google pages. Personal data is blacked out. Goo
 
 <img src="docs/setup/20-scope.png" width="480" alt="Step 7">
 
-**21. Step 7:** Choose your account. Google may ask you to confirm it on your phone.
+**21. Step 7:** Choose the account whose Drive you want to use. Google may ask you to confirm it is you, for example on your phone.
 
 <img src="docs/setup/21-choose-account.png" width="480" alt="Step 7">
 
@@ -276,7 +278,7 @@ The screenshots show the English Google pages. Personal data is blacked out. Goo
 
 **26. Step 8:** The Playground jumps to Step 3, so click **Step 2** again. Click into the **Refresh token** field (marked; it starts with `1//`), select all and copy it. Only this one, not the access token below it.
 
-Then open a text editor, paste it, and save the file as `refresh_token.txt`: just the token, nothing else, on one line. On Windows check that it is not saved as `refresh_token.txt.txt`.
+Then open a text editor (Windows: Notepad; Mac: TextEdit, then Format → Make Plain Text), paste it, and save the file as `refresh_token.txt`: just the token, nothing else, on one line. On Windows check that it is not saved as `refresh_token.txt.txt`.
 
 <img src="docs/setup/26-refresh-token.png" width="480" alt="Step 8">
 

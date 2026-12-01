@@ -172,13 +172,15 @@ Die zwei Dateien gehören **nicht** in den Plugin-Ordner.
 <details>
 <summary><b>Bild-Anleitung Schritt für Schritt</b> (dieselben Schritte, mit Bildschirmfotos)</summary>
 
-Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwärzt. Google ändert diese Seiten ab und zu, bei dir können sie also etwas anders aussehen.
+Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind verdeckt. Google ändert diese Seiten ab und zu, bei dir können sie also etwas anders aussehen.
 
-**1. Schritt 1:** [Neues Projekt](https://console.cloud.google.com/projectcreate) öffnen: Namen eintragen, dann **Erstellen**.
+Auf den Bildern heißen Projekt und App `KOReader Drive Test`. Nimm für deins `KOReader Drive`. Melde dich mit dem Google-Konto an, dessen Drive du benutzen willst, und prüfe jedes Mal, dass oben auf der Seite das Projekt **KOReader Drive** ausgewählt ist.
+
+**1. Schritt 1:** [Neues Projekt](https://console.cloud.google.com/projectcreate) öffnen: bei **Projektname** `KOReader Drive` eintippen, dann **Erstellen**.
 
 <img src="docs/setup/01-new-project.png" width="480" alt="Schritt 1">
 
-**2. Schritt 1:** Google bleibt im alten Projekt: in der Benachrichtigung **Projekt auswählen** klicken.
+**2. Schritt 1:** Google bleibt im alten Projekt: in der Benachrichtigung (Glocke oben rechts) **Projekt auswählen** klicken oder oben in der Projektliste `KOReader Drive` wählen.
 
 <img src="docs/setup/02-select-project.png" width="480" alt="Schritt 1">
 
@@ -190,7 +192,7 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/04-get-started.png" width="480" alt="Schritt 3">
 
-**5. Schritt 3:** App-Namen eintippen, deine E-Mail aus der Liste wählen, dann **Weiter**.
+**5. Schritt 3:** Bei **Anwendungsname** `KOReader Drive` eintippen, bei **Nutzersupport-E-Mail** deine E-Mail aus der Liste wählen, dann **Weiter**.
 
 <img src="docs/setup/05-app-information.png" width="480" alt="Schritt 3">
 
@@ -218,7 +220,7 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/11-push-to-production.png" width="480" alt="Schritt 4">
 
-**12. Schritt 4:** Der Status ist jetzt **In Produktion**.
+**12. Schritt 4:** Der Status ist jetzt **In Produktion**. Nicht auslassen: Im Status „Test“ würde deine Anmeldung nach 7 Tagen ablaufen.
 
 <img src="docs/setup/12-in-production.png" width="480" alt="Schritt 4">
 
@@ -234,15 +236,15 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/15-redirect-uri.png" width="480" alt="Schritt 5">
 
-**16. Schritt 5:** **JSON herunterladen**, dann **OK**. Den Schlüssel zeigt Google nur dieses eine Mal.
+**16. Schritt 5:** **JSON herunterladen**, dann **OK**. Den Schlüssel zeigt Google nur dieses eine Mal. Die heruntergeladene Datei heißt `client_secret_….json`: in `client_id.json` umbenennen.
 
 <img src="docs/setup/16-client-created.png" width="480" alt="Schritt 5">
 
-**17. Schritt 6:** Die heruntergeladene Datei, im Texteditor geöffnet (in `client_id.json` umbenennen). Du brauchst die zwei markierten Werte: den Text in Anführungszeichen nach `"client_id":` und nach `"client_secret":`, jeweils ohne die Anführungszeichen.
+**17. Schritt 6:** Die heruntergeladene Datei, im Texteditor geöffnet (in `client_id.json` umbenennen). Du brauchst die zwei markierten Werte: den Text in Anführungszeichen nach `"client_id":` und nach `"client_secret":`, jeweils ohne die Anführungszeichen. Beispiel: Aus `"client_id":"123-abc.apps.googleusercontent.com"` kopierst du nur `123-abc.apps.googleusercontent.com`.
 
 <img src="docs/setup/17-json-file.png" width="480" alt="Schritt 6">
 
-**18. Schritt 6:** [OAuth 2.0 Playground](https://developers.google.com/oauthplayground) öffnen: das **Zahnrad**.
+**18. Schritt 6:** [OAuth 2.0 Playground](https://developers.google.com/oauthplayground) öffnen: das **Zahnrad**. Bis der Client aus Schritt 5 wirkt, kann es 5 Minuten (selten einige Stunden) dauern. Kommt später `redirect_uri_mismatch`, kurz warten und noch einmal versuchen.
 
 <img src="docs/setup/18-playground.png" width="480" alt="Schritt 6">
 
@@ -254,7 +256,7 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/20-scope.png" width="480" alt="Schritt 7">
 
-**21. Schritt 7:** Konto wählen. Eventuell will Google eine Bestätigung auf dem Handy.
+**21. Schritt 7:** Das Konto wählen, dessen Drive du benutzen willst. Eventuell will Google bestätigen, dass du es bist, zum Beispiel auf dem Handy.
 
 <img src="docs/setup/21-choose-account.png" width="480" alt="Schritt 7">
 
@@ -276,7 +278,7 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 **26. Schritt 8:** Der Playground springt zu Step 3, also **Step 2** wieder anklicken. In das Feld **Refresh token** klicken (markiert, beginnt mit `1//`), alles markieren und kopieren. Nur diesen, nicht den Access token darunter.
 
-Dann einen Texteditor öffnen, einfügen und die Datei als `refresh_token.txt` speichern: nur der Token, sonst nichts, in einer Zeile. Unter Windows darauf achten, dass sie nicht `refresh_token.txt.txt` heißt.
+Dann einen Texteditor öffnen (Windows: Editor; Mac: TextEdit, dann Format → In reinen Text umwandeln), einfügen und die Datei als `refresh_token.txt` speichern: nur der Token, sonst nichts, in einer Zeile. Unter Windows darauf achten, dass sie nicht `refresh_token.txt.txt` heißt.
 
 <img src="docs/setup/26-refresh-token.png" width="480" alt="Schritt 8">
 
