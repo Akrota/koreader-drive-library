@@ -208,75 +208,71 @@ Auf den Bildern heißen Projekt und App `KOReader Drive Test`. Nimm für deins `
 
 <img src="docs/setup/08-finish.png" width="480" alt="Schritt 3">
 
-**9. Schritt 4:** Unter [Zielgruppe](https://console.cloud.google.com/auth/audience) ist **App veröffentlichen** noch ausgegraut: Die Branding-Seite fehlt.
-
-<img src="docs/setup/09-publish-greyed-out.png" width="480" alt="Schritt 4">
-
-**10. Schritt 4:** [Branding](https://console.cloud.google.com/auth/branding) öffnen: die Adresse einer eigenen Seite (z. B. dein GitHub-Profil) in beide Link-Felder, unter **Autorisierte Domains** nur ihre Domain (z. B. `github.com`), dann **Speichern**.
+**9. Schritt 4:** [Branding](https://console.cloud.google.com/auth/branding) öffnen: die Adresse einer eigenen Seite (z. B. dein GitHub-Profil) in beide Link-Felder, unter **Autorisierte Domains** nur ihre Domain (z. B. `github.com`), dann **Speichern**.
 
 <img src="docs/setup/10-branding.png" width="480" alt="Schritt 4">
 
-**11. Schritt 4:** Zurück unter [Zielgruppe](https://console.cloud.google.com/auth/audience): **App veröffentlichen**, dann bestätigen.
+**10. Schritt 4:** Dann [Zielgruppe] öffnen(https://console.cloud.google.com/auth/audience): **App veröffentlichen**, dann bestätigen.
 
 <img src="docs/setup/11-push-to-production.png" width="480" alt="Schritt 4">
 
-**12. Schritt 4:** Der Status ist jetzt **In Produktion**. Nicht auslassen: Im Status „Test“ würde deine Anmeldung nach 7 Tagen ablaufen.
+**11. Schritt 4:** Der Status ist jetzt **In Produktion**. Nicht auslassen: Im Status „Test“ würde deine Anmeldung nach 7 Tagen ablaufen.
 
 <img src="docs/setup/12-in-production.png" width="480" alt="Schritt 4">
 
-**13. Schritt 5:** [Clients](https://console.cloud.google.com/auth/clients) öffnen: **Client erstellen**.
+**12. Schritt 5:** [Clients](https://console.cloud.google.com/auth/clients) öffnen: **Client erstellen**.
 
 <img src="docs/setup/13-clients.png" width="480" alt="Schritt 5">
 
-**14. Schritt 5:** Anwendungstyp **Webanwendung**.
+**13. Schritt 5:** Anwendungstyp **Webanwendung**.
 
 <img src="docs/setup/14-application-type.png" width="480" alt="Schritt 5">
 
-**15. Schritt 5:** Unter **Autorisierte Weiterleitungs-URIs**: **URI hinzufügen**, `https://developers.google.com/oauthplayground` einfügen, dann **Erstellen**.
+**14. Schritt 5:** Unter **Autorisierte Weiterleitungs-URIs**: **URI hinzufügen**, `https://developers.google.com/oauthplayground` einfügen, dann **Erstellen**.
 
 <img src="docs/setup/15-redirect-uri.png" width="480" alt="Schritt 5">
 
-**16. Schritt 5:** **JSON herunterladen**, dann **OK**. Den Schlüssel zeigt Google nur dieses eine Mal. Die heruntergeladene Datei heißt `client_secret_….json`: in `client_id.json` umbenennen.
+**15. Schritt 5:** **JSON herunterladen**, dann **OK**. Den Schlüssel zeigt Google nur dieses eine Mal. Die heruntergeladene Datei heißt `client_secret_….json`: in `client_id.json` umbenennen.
 
 <img src="docs/setup/16-client-created.png" width="480" alt="Schritt 5">
 
-**17. Schritt 6:** Die heruntergeladene Datei, im Texteditor geöffnet (in `client_id.json` umbenennen). Du brauchst die zwei markierten Werte: den Text in Anführungszeichen nach `"client_id":` und nach `"client_secret":`, jeweils ohne die Anführungszeichen. Beispiel: Aus `"client_id":"123-abc.apps.googleusercontent.com"` kopierst du nur `123-abc.apps.googleusercontent.com`.
+**16. Schritt 6:** Die heruntergeladene Datei, im Texteditor geöffnet (in `client_id.json` umbenennen). Du brauchst die zwei markierten Werte: den Text in Anführungszeichen nach `"client_id":` und nach `"client_secret":`, jeweils ohne die Anführungszeichen. Beispiel: Aus `"client_id":"123-abc.apps.googleusercontent.com"` kopierst du nur `123-abc.apps.googleusercontent.com`.
 
 <img src="docs/setup/17-json-file.png" width="480" alt="Schritt 6">
 
-**18. Schritt 6:** [OAuth 2.0 Playground](https://developers.google.com/oauthplayground) öffnen: das **Zahnrad**. Bis der Client aus Schritt 5 wirkt, kann es 5 Minuten (selten einige Stunden) dauern. Kommt später `redirect_uri_mismatch`, kurz warten und noch einmal versuchen.
+**17. Schritt 6:** [OAuth 2.0 Playground](https://developers.google.com/oauthplayground) öffnen: das **Zahnrad**. Bis der Client aus Schritt 5 wirkt, kann es 5 Minuten (selten einige Stunden) dauern. Kommt später `redirect_uri_mismatch`, kurz warten und noch einmal versuchen.
 
 <img src="docs/setup/18-playground.png" width="480" alt="Schritt 6">
 
-**19. Schritt 6:** Haken bei **Use your own OAuth credentials**. Die Client-ID in **OAuth Client ID** einfügen, das Secret in **OAuth Client secret**, dann **Close**.
+**18. Schritt 6:** Haken bei **Use your own OAuth credentials**. Die Client-ID in **OAuth Client ID** einfügen, das Secret in **OAuth Client secret**, dann **Close**.
 
 <img src="docs/setup/19-own-credentials.png" width="480" alt="Schritt 6">
 
-**20. Schritt 7:** In das Feld unter der Liste (**Input your own scopes**) `https://www.googleapis.com/auth/drive` einfügen, dann **Authorize APIs**.
+**19. Schritt 7:** In das Feld unter der Liste (**Input your own scopes**) `https://www.googleapis.com/auth/drive` einfügen, dann **Authorize APIs**.
 
 <img src="docs/setup/20-scope.png" width="480" alt="Schritt 7">
 
-**21. Schritt 7:** Das Konto wählen, dessen Drive du benutzen willst. Eventuell will Google bestätigen, dass du es bist, zum Beispiel auf dem Handy.
+**20. Schritt 7:** Das Konto wählen, dessen Drive du benutzen willst. Eventuell will Google bestätigen, dass du es bist, zum Beispiel auf dem Handy.
 
 <img src="docs/setup/21-choose-account.png" width="480" alt="Schritt 7">
 
-**22. Schritt 7:** „Google hat diese App nicht überprüft“: **Erweitert**.
+**21. Schritt 7:** „Google hat diese App nicht überprüft“: **Erweitert**.
 
 <img src="docs/setup/22-unverified-warning.png" width="480" alt="Schritt 7">
 
-**23. Schritt 7:** **… öffnen (unsicher)**. Es ist deine eigene App.
+**22. Schritt 7:** **… öffnen (unsicher)**. Es ist deine eigene App.
 
 <img src="docs/setup/23-unverified-advanced.png" width="480" alt="Schritt 7">
 
-**24. Schritt 7:** Zugriff auf deine Drive-Dateien: **Weiter**.
+**23. Schritt 7:** Zugriff auf deine Drive-Dateien: **Weiter**.
 
 <img src="docs/setup/24-consent.png" width="480" alt="Schritt 7">
 
-**25. Schritt 8:** **Exchange authorization code for tokens**.
+**24. Schritt 8:** **Exchange authorization code for tokens**.
 
 <img src="docs/setup/25-exchange-code.png" width="480" alt="Schritt 8">
 
-**26. Schritt 8:** Der Playground springt zu Step 3, also **Step 2** wieder anklicken. In das Feld **Refresh token** klicken (markiert, beginnt mit `1//`), alles markieren und kopieren. Nur diesen, nicht den Access token darunter.
+**25. Schritt 8:** Der Playground springt zu Step 3, also **Step 2** wieder anklicken. In das Feld **Refresh token** klicken (markiert, beginnt mit `1//`), alles markieren und kopieren. Nur diesen, nicht den Access token darunter.
 
 Dann einen Texteditor öffnen (Windows: Editor; Mac: TextEdit, dann Format → In reinen Text umwandeln), einfügen und die Datei als `refresh_token.txt` speichern: nur der Token, sonst nichts, in einer Zeile. Unter Windows darauf achten, dass sie nicht `refresh_token.txt.txt` heißt.
 
@@ -284,7 +280,7 @@ Dann einen Texteditor öffnen (Windows: Editor; Mac: TextEdit, dann Format → I
 
 **Letzte Schritte (ohne Bilder):**
 
-**27. Schritt 9:** Beide Dateien in einen neuen Ordner `drivelibrary` im KOReader-Ordner legen. Dazu den E-Reader per USB-Kabel mit dem Computer verbinden. Auf dem Kobo ist der KOReader-Ordner `.adds/koreader/`. Der Ordner `.adds` ist versteckt: unter Windows Ansicht → Einblenden → Ausgeblendete Elemente, am Mac im Finder Cmd + Shift + . drücken.
+**26. Schritt 9:** Beide Dateien in einen neuen Ordner `drivelibrary` im KOReader-Ordner legen. Dazu den E-Reader per USB-Kabel mit dem Computer verbinden. Auf dem Kobo ist der KOReader-Ordner `.adds/koreader/`. Der Ordner `.adds` ist versteckt: unter Windows Ansicht → Einblenden → Ausgeblendete Elemente, am Mac im Finder Cmd + Shift + . drücken.
 
 ```
 koreader/
@@ -297,7 +293,7 @@ koreader/
 
 Die zwei Dateien gehören **nicht** in den Plugin-Ordner.
 
-**28. Schritt 10:** Ausprobieren
+**27. Schritt 10:** Ausprobieren
 - KOReader neu starten und WLAN verbinden
 - Werkzeuge → **Drive-Bibliothek** → **Einstellungen** → **Anmeldung prüfen**
 - Der Ordner `KOReader Library` wird jetzt in deinem Drive angelegt, falls er fehlt. Fertig!

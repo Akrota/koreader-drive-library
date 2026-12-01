@@ -208,75 +208,71 @@ In the pictures the project and app are called `KOReader Drive Test`. Use `KORea
 
 <img src="docs/setup/08-finish.png" width="480" alt="Step 3">
 
-**9. Step 4:** On [Audience](https://console.cloud.google.com/auth/audience), **Publish app** is still greyed out: the Branding page is missing.
-
-<img src="docs/setup/09-publish-greyed-out.png" width="480" alt="Step 4">
-
-**10. Step 4:** Open [Branding](https://console.cloud.google.com/auth/branding): the address of a page of your own (e.g. your GitHub profile) in both link fields, under **Authorized domains** only its domain (e.g. `github.com`), then **Save**.
+**9. Step 4:** Open [Branding](https://console.cloud.google.com/auth/branding): the address of a page of your own (e.g. your GitHub profile) in both link fields, under **Authorized domains** only its domain (e.g. `github.com`), then **Save**.
 
 <img src="docs/setup/10-branding.png" width="480" alt="Step 4">
 
-**11. Step 4:** Back on [Audience](https://console.cloud.google.com/auth/audience): **Publish app**, then **Confirm**.
+**10. Step 4:** Then open [Audience](https://console.cloud.google.com/auth/audience): **Publish app**, then **Confirm**.
 
 <img src="docs/setup/11-push-to-production.png" width="480" alt="Step 4">
 
-**12. Step 4:** The status now says **In production**. Don't skip this: in "Testing" status your sign-in would stop working after 7 days.
+**11. Step 4:** The status now says **In production**. Don't skip this: in "Testing" status your sign-in would stop working after 7 days.
 
 <img src="docs/setup/12-in-production.png" width="480" alt="Step 4">
 
-**13. Step 5:** Open [Clients](https://console.cloud.google.com/auth/clients): **Create client**.
+**12. Step 5:** Open [Clients](https://console.cloud.google.com/auth/clients): **Create client**.
 
 <img src="docs/setup/13-clients.png" width="480" alt="Step 5">
 
-**14. Step 5:** Application type **Web application**.
+**13. Step 5:** Application type **Web application**.
 
 <img src="docs/setup/14-application-type.png" width="480" alt="Step 5">
 
-**15. Step 5:** Under **Authorized redirect URIs**: **Add URI**, paste `https://developers.google.com/oauthplayground`, then **Create**.
+**14. Step 5:** Under **Authorized redirect URIs**: **Add URI**, paste `https://developers.google.com/oauthplayground`, then **Create**.
 
 <img src="docs/setup/15-redirect-uri.png" width="480" alt="Step 5">
 
-**16. Step 5:** **Download JSON**, then **OK**. Google shows the secret only this once. The downloaded file is called `client_secret_….json`: rename it to `client_id.json`.
+**15. Step 5:** **Download JSON**, then **OK**. Google shows the secret only this once. The downloaded file is called `client_secret_….json`: rename it to `client_id.json`.
 
 <img src="docs/setup/16-client-created.png" width="480" alt="Step 5">
 
-**17. Step 6:** The downloaded file, opened in a text editor (rename it to `client_id.json`). You need the two marked values: the text in quotes after `"client_id":` and after `"client_secret":`, each without the quotes. Example: from `"client_id":"123-abc.apps.googleusercontent.com"` you copy only `123-abc.apps.googleusercontent.com`.
+**16. Step 6:** The downloaded file, opened in a text editor (rename it to `client_id.json`). You need the two marked values: the text in quotes after `"client_id":` and after `"client_secret":`, each without the quotes. Example: from `"client_id":"123-abc.apps.googleusercontent.com"` you copy only `123-abc.apps.googleusercontent.com`.
 
 <img src="docs/setup/17-json-file.png" width="480" alt="Step 6">
 
-**18. Step 6:** Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground): the **gear icon**. The client from step 5 can take 5 minutes (sometimes a few hours) to work; if you get `redirect_uri_mismatch` later, wait a little and try again.
+**17. Step 6:** Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground): the **gear icon**. The client from step 5 can take 5 minutes (sometimes a few hours) to work; if you get `redirect_uri_mismatch` later, wait a little and try again.
 
 <img src="docs/setup/18-playground.png" width="480" alt="Step 6">
 
-**19. Step 6:** Tick **Use your own OAuth credentials**. Paste the client ID into **OAuth Client ID** and the secret into **OAuth Client secret**, then **Close**.
+**18. Step 6:** Tick **Use your own OAuth credentials**. Paste the client ID into **OAuth Client ID** and the secret into **OAuth Client secret**, then **Close**.
 
 <img src="docs/setup/19-own-credentials.png" width="480" alt="Step 6">
 
-**20. Step 7:** Into the field below the list (**Input your own scopes**) paste `https://www.googleapis.com/auth/drive`, then **Authorize APIs**.
+**19. Step 7:** Into the field below the list (**Input your own scopes**) paste `https://www.googleapis.com/auth/drive`, then **Authorize APIs**.
 
 <img src="docs/setup/20-scope.png" width="480" alt="Step 7">
 
-**21. Step 7:** Choose the account whose Drive you want to use. Google may ask you to confirm it is you, for example on your phone.
+**20. Step 7:** Choose the account whose Drive you want to use. Google may ask you to confirm it is you, for example on your phone.
 
 <img src="docs/setup/21-choose-account.png" width="480" alt="Step 7">
 
-**22. Step 7:** "Google hasn't verified this app" (here in German): **Advanced**.
+**21. Step 7:** "Google hasn't verified this app" (here in German): **Advanced**.
 
 <img src="docs/setup/22-unverified-warning.png" width="480" alt="Step 7">
 
-**23. Step 7:** **Go to … (unsafe)**. It is your own app.
+**22. Step 7:** **Go to … (unsafe)**. It is your own app.
 
 <img src="docs/setup/23-unverified-advanced.png" width="480" alt="Step 7">
 
-**24. Step 7:** Access to your Drive files: **Continue** (here in German).
+**23. Step 7:** Access to your Drive files: **Continue** (here in German).
 
 <img src="docs/setup/24-consent.png" width="480" alt="Step 7">
 
-**25. Step 8:** **Exchange authorization code for tokens**.
+**24. Step 8:** **Exchange authorization code for tokens**.
 
 <img src="docs/setup/25-exchange-code.png" width="480" alt="Step 8">
 
-**26. Step 8:** The Playground jumps to Step 3, so click **Step 2** again. Click into the **Refresh token** field (marked; it starts with `1//`), select all and copy it. Only this one, not the access token below it.
+**25. Step 8:** The Playground jumps to Step 3, so click **Step 2** again. Click into the **Refresh token** field (marked; it starts with `1//`), select all and copy it. Only this one, not the access token below it.
 
 Then open a text editor (Windows: Notepad; Mac: TextEdit, then Format → Make Plain Text), paste it, and save the file as `refresh_token.txt`: just the token, nothing else, on one line. On Windows check that it is not saved as `refresh_token.txt.txt`.
 
@@ -284,7 +280,7 @@ Then open a text editor (Windows: Notepad; Mac: TextEdit, then Format → Make P
 
 **Last steps (no pictures):**
 
-**27. Step 9:** Put both files into a new folder `drivelibrary` inside KOReader's folder. Connect the e-reader to the computer with a USB cable. On a Kobo, KOReader's folder is `.adds/koreader/`. The folder `.adds` is hidden: on Windows switch on View → Show → Hidden items, on a Mac press Cmd + Shift + . in Finder.
+**26. Step 9:** Put both files into a new folder `drivelibrary` inside KOReader's folder. Connect the e-reader to the computer with a USB cable. On a Kobo, KOReader's folder is `.adds/koreader/`. The folder `.adds` is hidden: on Windows switch on View → Show → Hidden items, on a Mac press Cmd + Shift + . in Finder.
 
 ```
 koreader/
@@ -297,7 +293,7 @@ koreader/
 
 The two files do **not** go into the plugin folder.
 
-**28. Step 10:** Test it
+**27. Step 10:** Test it
 - Restart KOReader and connect to Wi-Fi
 - Tools → **Drive Library** → **Settings** → **Check sign-in**
 - The folder `KOReader Library` is now created in your Drive, if it is missing. Done!
