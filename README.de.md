@@ -282,7 +282,7 @@ Dann einen Texteditor öffnen, einfügen und die Datei als `refresh_token.txt` s
 
 **Letzte Schritte (ohne Bilder):**
 
-**9. Beide Dateien in einen neuen Ordner `drivelibrary`** im KOReader-Ordner legen. Dazu den E-Reader per USB-Kabel mit dem Computer verbinden. Auf dem Kobo ist der KOReader-Ordner `.adds/koreader/`. Der Ordner `.adds` ist versteckt: unter Windows Ansicht → Einblenden → Ausgeblendete Elemente, am Mac im Finder Cmd + Shift + . drücken.
+**27. Schritt 9:** Beide Dateien in einen neuen Ordner `drivelibrary` im KOReader-Ordner legen. Dazu den E-Reader per USB-Kabel mit dem Computer verbinden. Auf dem Kobo ist der KOReader-Ordner `.adds/koreader/`. Der Ordner `.adds` ist versteckt: unter Windows Ansicht → Einblenden → Ausgeblendete Elemente, am Mac im Finder Cmd + Shift + . drücken.
 
 ```
 koreader/
@@ -295,7 +295,7 @@ koreader/
 
 Die zwei Dateien gehören **nicht** in den Plugin-Ordner.
 
-**10. Ausprobieren**
+**28. Schritt 10:** Ausprobieren
 - KOReader neu starten und WLAN verbinden
 - Werkzeuge → **Drive-Bibliothek** → **Einstellungen** → **Anmeldung prüfen**
 - Der Ordner `KOReader Library` wird jetzt in deinem Drive angelegt, falls er fehlt. Fertig!

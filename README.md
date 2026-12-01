@@ -282,7 +282,7 @@ Then open a text editor, paste it, and save the file as `refresh_token.txt`: jus
 
 **Last steps (no pictures):**
 
-**9. Put both files into a new folder `drivelibrary`** inside KOReader's folder. Connect the e-reader to the computer with a USB cable. On a Kobo, KOReader's folder is `.adds/koreader/`. The folder `.adds` is hidden: on Windows switch on View → Show → Hidden items, on a Mac press Cmd + Shift + . in Finder.
+**27. Step 9:** Put both files into a new folder `drivelibrary` inside KOReader's folder. Connect the e-reader to the computer with a USB cable. On a Kobo, KOReader's folder is `.adds/koreader/`. The folder `.adds` is hidden: on Windows switch on View → Show → Hidden items, on a Mac press Cmd + Shift + . in Finder.
 
 ```
 koreader/
@@ -295,7 +295,7 @@ koreader/
 
 The two files do **not** go into the plugin folder.
 
-**10. Test it**
+**28. Step 10:** Test it
 - Restart KOReader and connect to Wi-Fi
 - Tools → **Drive Library** → **Settings** → **Check sign-in**
 - The folder `KOReader Library` is now created in your Drive, if it is missing. Done!
