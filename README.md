@@ -164,6 +164,117 @@ The two files do **not** go into the plugin folder.
 
 </details>
 
+<details>
+<summary><b>Step-by-step guide with pictures</b> (the same steps, with screenshots)</summary>
+
+The screenshots show the English Google pages. Personal data is blacked out. Google changes these pages now and then, so they may look a little different for you.
+
+**1. Step 1:** New project: enter the name, then **Create**.
+
+<img src="docs/setup/01-new-project.png" width="480" alt="Step 1">
+
+**2. Step 1:** Google stays on your old project: click **Select Project** in the notification.
+
+<img src="docs/setup/02-select-project.png" width="480" alt="Step 1">
+
+**3. Step 2:** Google Drive API: **Enable**.
+
+<img src="docs/setup/03-enable-drive.png" width="480" alt="Step 2">
+
+**4. Step 3:** Google Auth Platform: **Get started**.
+
+<img src="docs/setup/04-get-started.png" width="480" alt="Step 3">
+
+**5. Step 3:** App name and your email, then **Next**.
+
+<img src="docs/setup/05-app-information.png" width="480" alt="Step 3">
+
+**6. Step 3:** Audience **External**, then **Next**.
+
+<img src="docs/setup/06-audience.png" width="480" alt="Step 3">
+
+**7. Step 3:** Your email, then **Next**.
+
+<img src="docs/setup/07-contact-information.png" width="480" alt="Step 3">
+
+**8. Step 3:** Agree to the policy, **Continue**, then **Create**.
+
+<img src="docs/setup/08-finish.png" width="480" alt="Step 3">
+
+**9. Step 4:** On **Audience**, **Publish app** is still greyed out: the Branding page is missing.
+
+<img src="docs/setup/09-publish-greyed-out.png" width="480" alt="Step 4">
+
+**10. Step 4:** **Branding**: home page and privacy policy link (e.g. your GitHub profile), authorized domain `github.com`, then **Save**.
+
+<img src="docs/setup/10-branding.png" width="480" alt="Step 4">
+
+**11. Step 4:** Back on **Audience**: **Publish app**, then **Confirm**.
+
+<img src="docs/setup/11-push-to-production.png" width="480" alt="Step 4">
+
+**12. Step 4:** The status now says **In production**.
+
+<img src="docs/setup/12-in-production.png" width="480" alt="Step 4">
+
+**13. Step 5:** **Clients**: **Create client**.
+
+<img src="docs/setup/13-clients.png" width="480" alt="Step 5">
+
+**14. Step 5:** Application type **Web application**.
+
+<img src="docs/setup/14-application-type.png" width="480" alt="Step 5">
+
+**15. Step 5:** Under **Authorized redirect URIs**: **Add URI**, paste `https://developers.google.com/oauthplayground`, then **Create**.
+
+<img src="docs/setup/15-redirect-uri.png" width="480" alt="Step 5">
+
+**16. Step 5:** **Download JSON**, then **OK**. The secret is shown only this once.
+
+<img src="docs/setup/16-client-created.png" width="480" alt="Step 5">
+
+**17. Step 6:** The downloaded file (rename it to `client_id.json`): copy the text after `"client_id":` and after `"client_secret":`.
+
+<img src="docs/setup/17-json-file.png" width="480" alt="Step 6">
+
+**18. Step 6:** OAuth 2.0 Playground: the **gear icon**.
+
+<img src="docs/setup/18-playground.png" width="480" alt="Step 6">
+
+**19. Step 6:** Tick **Use your own OAuth credentials**, paste client ID and client secret.
+
+<img src="docs/setup/19-own-credentials.png" width="480" alt="Step 6">
+
+**20. Step 7:** Paste `https://www.googleapis.com/auth/drive`, then **Authorize APIs**.
+
+<img src="docs/setup/20-scope.png" width="480" alt="Step 7">
+
+**21. Step 7:** Choose your account. Google may ask you to confirm it on your phone.
+
+<img src="docs/setup/21-choose-account.png" width="480" alt="Step 7">
+
+**22. Step 7:** "Google hasn't verified this app" (here in German): **Advanced**.
+
+<img src="docs/setup/22-unverified-warning.png" width="480" alt="Step 7">
+
+**23. Step 7:** **Go to … (unsafe)**. It is your own app.
+
+<img src="docs/setup/23-unverified-advanced.png" width="480" alt="Step 7">
+
+**24. Step 7:** Access to your Drive files: **Continue** (here in German).
+
+<img src="docs/setup/24-consent.png" width="480" alt="Step 7">
+
+**25. Step 8:** **Exchange authorization code for tokens**.
+
+<img src="docs/setup/25-exchange-code.png" width="480" alt="Step 8">
+
+**26. Step 8:** The Playground jumps to Step 3: open **Step 2** again and copy the **Refresh token** into `refresh_token.txt`.
+
+<img src="docs/setup/26-refresh-token.png" width="480" alt="Step 8">
+
+</details>
+
 ## Security
 
 The connection to Google uses a verified certificate. `client_id.json` and `refresh_token.txt` are like passwords: do not share or publish them.
