@@ -72,15 +72,15 @@ Melde dich mit dem Google-Konto an, dessen Drive du benutzen willst.
 
 **3. App beschreiben**
 - [Google Auth Platform](https://console.cloud.google.com/auth/overview) öffnen → **Erste Schritte**
-- **App-Information:** Anwendungsname `KOReader Drive`, deine E-Mail als **Nutzersupport-E-Mail** → **Weiter**
+- **App-Information:** bei **Anwendungsname** `KOReader Drive` eintippen, bei **Nutzersupport-E-Mail** deine E-Mail aus der Liste wählen → **Weiter**
 - **Zielgruppe:** **Extern** → **Weiter**
-- **Kontaktdaten:** deine E-Mail → **Weiter**
+- **Kontaktdaten:** deine E-Mail-Adresse eintippen und Enter drücken → **Weiter**
 - **Fertig:** der Richtlinie zu Nutzerdaten zustimmen → **Weiter** → **Erstellen**
 
 **4. App veröffentlichen**
 - Zuerst [Branding](https://console.cloud.google.com/auth/branding) öffnen und zu **Anwendungsdomain** scrollen:
-  - **Startseite der Anwendung** und **Link zur Datenschutzerklärung der Anwendung:** eine eigene Seite, zum Beispiel dein GitHub-Profil (zweimal dieselbe Adresse reicht)
-  - **Autorisierte Domains** → **Domain hinzufügen:** die Domain dieser Adresse, zum Beispiel `github.com`
+  - **Startseite der Anwendung** und **Link zur Datenschutzerklärung der Anwendung:** die Adresse einer öffentlichen eigenen Seite, zum Beispiel dein GitHub-Profil `https://github.com/deinname`. Zweimal dieselbe Adresse reicht. Den Inhalt prüft Google nicht.
+  - **Autorisierte Domains** → **Domain hinzufügen:** nur die Domain dieser Adresse, ohne `https://` und ohne den Rest, zum Beispiel `github.com`
   - **Speichern**
 - Dann [Zielgruppe](https://console.cloud.google.com/auth/audience) öffnen → **App veröffentlichen** → im Fenster „In Produktion übertragen?“ bestätigen
 - Der Veröffentlichungsstatus ist jetzt **In Produktion**
@@ -109,9 +109,14 @@ Dafür gibt es das Google-Werkzeug „OAuth 2.0 Playground“ (nur auf Englisch)
 - [developers.google.com/oauthplayground](https://developers.google.com/oauthplayground) öffnen
 - **Zahnrad** (oben rechts) → Haken bei **Use your own OAuth credentials**
 - **OAuth Client ID** und **OAuth Client secret** ausfüllen. Beides steht in deiner `client_id.json` (mit einem Texteditor öffnen, alles steht in einer langen Zeile): der Text in Anführungszeichen nach `"client_id":` (endet auf `.apps.googleusercontent.com`) und nach `"client_secret":` (beginnt mit `GOCSPX-`).
+  Steht in der Datei zum Beispiel
+  ```
+  "client_id":"123-abc.apps.googleusercontent.com"
+  ```
+  dann fügst du nur `123-abc.apps.googleusercontent.com` ein, ohne Anführungszeichen. Beim Secret genauso. Dann **Close**.
 
 **7. Zugriff erlauben**
-- Unten links in das Feld **Input your own scopes** einfügen:
+- Links unter der langen Liste der APIs in das Feld **Input your own scopes** einfügen:
   ```
   https://www.googleapis.com/auth/drive
   ```
@@ -122,15 +127,15 @@ Dafür gibt es das Google-Werkzeug „OAuth 2.0 Playground“ (nur auf Englisch)
 **8. Zweite Datei erzeugen**
 - **Exchange authorization code for tokens**
 - Der Playground springt danach zu „Step 3“. Auf **Step 2** klicken, dann siehst du das Feld **Refresh token** (beginnt mit `1//`). Er steht auch rechts als `"refresh_token"`.
-- Den **Refresh token** kopieren (nur diesen, nicht den Access token)
-- In eine neue Textdatei einfügen und als `refresh_token.txt` speichern
+- In das Feld **Refresh token** klicken, alles markieren (Strg+A, am Mac Cmd+A) und kopieren. Nur diesen, nicht den Access token darunter.
+- Einen Texteditor öffnen (Windows: Editor; Mac: TextEdit, dann Format → In reinen Text umwandeln), einfügen und als `refresh_token.txt` speichern: nur der Token, in einer Zeile, sonst nichts.
 
 </details>
 
 <details>
 <summary><b>Teil 3: Auf den E-Reader kopieren und testen</b></summary>
 
-**9. Beide Dateien in einen neuen Ordner `drivelibrary`** im KOReader-Ordner legen. Auf dem Kobo ist der KOReader-Ordner `.adds/koreader/` (versteckter Ordner).
+**9. Beide Dateien in einen neuen Ordner `drivelibrary`** im KOReader-Ordner legen. Dazu den E-Reader per USB-Kabel mit dem Computer verbinden. Auf dem Kobo ist der KOReader-Ordner `.adds/koreader/`. Der Ordner `.adds` ist versteckt: unter Windows Ansicht → Einblenden → Ausgeblendete Elemente, am Mac im Finder Cmd + Shift + . drücken.
 
 ```
 koreader/
@@ -185,7 +190,7 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/04-get-started.png" width="480" alt="Schritt 3">
 
-**5. Schritt 3:** App-Name und deine E-Mail, dann **Weiter**.
+**5. Schritt 3:** App-Namen eintippen, deine E-Mail aus der Liste wählen, dann **Weiter**.
 
 <img src="docs/setup/05-app-information.png" width="480" alt="Schritt 3">
 
@@ -193,7 +198,7 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/06-audience.png" width="480" alt="Schritt 3">
 
-**7. Schritt 3:** Deine E-Mail, dann **Weiter**.
+**7. Schritt 3:** Deine E-Mail-Adresse eintippen und Enter drücken, dann **Weiter**.
 
 <img src="docs/setup/07-contact-information.png" width="480" alt="Schritt 3">
 
@@ -205,7 +210,7 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/09-publish-greyed-out.png" width="480" alt="Schritt 4">
 
-**10. Schritt 4:** **Branding**: Startseite und Datenschutz-Link (z. B. dein GitHub-Profil), autorisierte Domain `github.com`, dann **Speichern**.
+**10. Schritt 4:** **Branding**: die Adresse einer eigenen Seite (z. B. dein GitHub-Profil) in beide Link-Felder, unter **Autorisierte Domains** nur ihre Domain (z. B. `github.com`), dann **Speichern**.
 
 <img src="docs/setup/10-branding.png" width="480" alt="Schritt 4">
 
@@ -233,7 +238,7 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/16-client-created.png" width="480" alt="Schritt 5">
 
-**17. Schritt 6:** Die heruntergeladene Datei (in `client_id.json` umbenennen): den Text nach `"client_id":` und nach `"client_secret":` kopieren.
+**17. Schritt 6:** Die heruntergeladene Datei, im Texteditor geöffnet (in `client_id.json` umbenennen). Du brauchst die zwei markierten Werte: den Text in Anführungszeichen nach `"client_id":` und nach `"client_secret":`, jeweils ohne die Anführungszeichen.
 
 <img src="docs/setup/17-json-file.png" width="480" alt="Schritt 6">
 
@@ -241,11 +246,11 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 <img src="docs/setup/18-playground.png" width="480" alt="Schritt 6">
 
-**19. Schritt 6:** Haken bei **Use your own OAuth credentials**, Client-ID und Client-Secret einfügen.
+**19. Schritt 6:** Haken bei **Use your own OAuth credentials**. Die Client-ID in **OAuth Client ID** einfügen, das Secret in **OAuth Client secret**, dann **Close**.
 
 <img src="docs/setup/19-own-credentials.png" width="480" alt="Schritt 6">
 
-**20. Schritt 7:** `https://www.googleapis.com/auth/drive` einfügen, dann **Authorize APIs**.
+**20. Schritt 7:** In das Feld unter der Liste (**Input your own scopes**) `https://www.googleapis.com/auth/drive` einfügen, dann **Authorize APIs**.
 
 <img src="docs/setup/20-scope.png" width="480" alt="Schritt 7">
 
