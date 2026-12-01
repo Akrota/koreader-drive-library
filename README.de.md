@@ -278,7 +278,25 @@ Die Bilder zeigen die englischen Google-Seiten. Persönliche Daten sind geschwä
 
 Dann einen Texteditor öffnen, einfügen und die Datei als `refresh_token.txt` speichern: nur der Token, sonst nichts, in einer Zeile. Unter Windows darauf achten, dass sie nicht `refresh_token.txt.txt` heißt.
 
-Jetzt mit **Schritt 9** der Anleitung oben weitermachen: `client_id.json` und `refresh_token.txt` auf den E-Reader kopieren.
+**Letzte Schritte (ohne Bilder):**
+
+**9. Beide Dateien in einen neuen Ordner `drivelibrary`** im KOReader-Ordner legen. Dazu den E-Reader per USB-Kabel mit dem Computer verbinden. Auf dem Kobo ist der KOReader-Ordner `.adds/koreader/`. Der Ordner `.adds` ist versteckt: unter Windows Ansicht → Einblenden → Ausgeblendete Elemente, am Mac im Finder Cmd + Shift + . drücken.
+
+```
+koreader/
+├── drivelibrary/                ← diesen Ordner anlegen
+│   ├── client_id.json
+│   └── refresh_token.txt
+└── plugins/
+    └── drivelibrary.koplugin/   ← das Plugin (siehe Installation)
+```
+
+Die zwei Dateien gehören **nicht** in den Plugin-Ordner.
+
+**10. Ausprobieren**
+- KOReader neu starten und WLAN verbinden
+- Werkzeuge → **Drive-Bibliothek** → **Einstellungen** → **Anmeldung prüfen**
+- Der Ordner `KOReader Library` wird jetzt in deinem Drive angelegt, falls er fehlt. Fertig!
 
 <img src="docs/setup/26-refresh-token.png" width="480" alt="Schritt 8">
 
