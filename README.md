@@ -64,7 +64,7 @@ Sign in with the Google account whose Drive you want to use.
 **1. New project**
 - Open [console.cloud.google.com/projectcreate](https://console.cloud.google.com/projectcreate)
 - **Project name:** `KOReader Drive` → **Create**
-- Make sure this project is selected at the top of the page from now on.
+- **Important:** Google stays on your previous project. Click **Select Project** in the notification (bell icon, top right), or pick `KOReader Drive` in the project list at the top. From now on it must be selected there.
 
 **2. Switch on Google Drive**
 - Open [the Google Drive API page](https://console.cloud.google.com/apis/library/drive.googleapis.com)
@@ -82,7 +82,7 @@ Sign in with the Google account whose Drive you want to use.
   - **Application home page** and **Application privacy policy link:** a page of your own, for example your GitHub profile (the same address twice is fine)
   - **Authorized domains** → **Add domain:** the domain of that address, for example `github.com`
   - **Save**
-- Then open [Audience](https://console.cloud.google.com/auth/audience) → **Publish app** → confirm
+- Then open [Audience](https://console.cloud.google.com/auth/audience) → **Publish app** → **Confirm** (the dialog "Push to production?")
 - The publishing status now says **In production**
 
 > Don't skip this. In "Testing" status your sign-in stops working after 7 days. Google doesn't have to review the app for your own use, you only see a warning when signing in (step 7).
@@ -95,7 +95,8 @@ Sign in with the Google account whose Drive you want to use.
   https://developers.google.com/oauthplayground
   ```
 - **Create**
-- **Download the JSON file right away** and rename it to `client_id.json`. Google shows the secret key only this one time.
+- In the window "OAuth client created": **Download JSON**, then **OK**. Google shows the secret key only this one time.
+- The downloaded file is called `client_secret_….json`. Rename it to `client_id.json`.
 
 </details>
 
@@ -107,18 +108,20 @@ This uses a Google tool called "OAuth 2.0 Playground". The change from step 5 ca
 **6. Enter your own client**
 - Open [developers.google.com/oauthplayground](https://developers.google.com/oauthplayground)
 - **Gear icon** (top right) → tick **Use your own OAuth credentials**
-- Fill in **OAuth Client ID** and **OAuth Client secret**. Both are in your `client_id.json` (open it with a text editor).
+- Fill in **OAuth Client ID** and **OAuth Client secret**. Both are in your `client_id.json` (open it with a text editor, everything is in one long line): the text in quotes after `"client_id":` (ends with `.apps.googleusercontent.com`) and after `"client_secret":` (starts with `GOCSPX-`).
 
 **7. Allow access**
 - Bottom left, into **Input your own scopes**, paste:
   ```
   https://www.googleapis.com/auth/drive
   ```
-- **Authorize APIs** and sign in
-- Google warns that it has not verified the app. That is expected, it is your own app: **Advanced** → continue → allow
+- **Authorize APIs**, choose your account. Google may ask you to confirm it is you, for example on your phone.
+- Google warns **"Google hasn't verified this app"**. That is expected, it is your own app: **Advanced** → **Go to KOReader Drive (unsafe)**
+- On the next page the app asks for access to your Google Drive files → **Continue**
 
 **8. Create the second file**
 - **Exchange authorization code for tokens**
+- The Playground then jumps to "Step 3". Click **Step 2** again to see the **Refresh token** field (it starts with `1//`). It is also on the right as `"refresh_token"`.
 - Copy the **Refresh token** (only this one, not the access token)
 - Paste it into a new text file and save it as `refresh_token.txt`
 
