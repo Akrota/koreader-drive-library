@@ -212,7 +212,7 @@ Auf den Bildern heißen Projekt und App `KOReader Drive Test`. Nimm für deins `
 
 <img src="docs/setup/10-branding.png" width="480" alt="Schritt 4">
 
-**10. Schritt 4:** Dann [Zielgruppe] öffnen(https://console.cloud.google.com/auth/audience): **App veröffentlichen**, dann bestätigen.
+**10. Schritt 4:** Dann [Zielgruppe](https://console.cloud.google.com/auth/audience) öffnen: **App veröffentlichen**, dann bestätigen.
 
 <img src="docs/setup/11-push-to-production.png" width="480" alt="Schritt 4">
 
