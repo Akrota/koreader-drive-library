@@ -5,6 +5,7 @@ local DataStorage = require("datastorage")
 local Sdr = require("gdl_sdr")
 local ButtonDialog = require("ui/widget/buttondialog")
 local DocSettings = require("docsettings")
+local InputDialog = require("ui/widget/inputdialog")
 local InfoMessage = require("ui/widget/infomessage")
 local Menu = require("ui/widget/menu")
 local T = require("gdl_i18n")
@@ -168,7 +169,17 @@ function Browser:render()
     local items = {}
     local missing = 0
     for _, b in ipairs(books) do if not b.on_device then missing = missing + 1 end end
-    if self.selecting then
+    if self.moving then
+        items[#items + 1] = {
+            text = T("move_here", self.moving.entry.display or self.moving.entry.name),
+            bold = true,
+            callback = function() self:moveHere() end,
+        }
+        items[#items + 1] = {
+            text = T("move_cancel"),
+            callback = function() self.moving = nil; self:render() end,
+        }
+    elseif self.selecting then
         local n = #self.sel_order
         items[#items + 1] = {
             text = n > 0 and T("sel_load", n) or T("sel_hint"),
@@ -183,12 +194,13 @@ function Browser:render()
         }
     end
     for _, f in ipairs(folders) do
-        items[#items + 1] = {
+        local skip = self.moving and self.moving.entry.id == f.id
+        if not skip then items[#items + 1] = {
             text = f.name,
             mandatory = "▸",
             entry = f,
             callback = function() self:enter(f) end,
-        }
+        } end
     end
     for i, b in ipairs(books) do
         local size = Browser.sizeText(b.size)
@@ -202,7 +214,9 @@ function Browser:render()
             mandatory = T(key, size),
             entry = b,
             book_index = i,
+            dim = self.moving and true or nil,
             callback = function()
+                if self.moving then return end
                 if self.selecting then self:toggle(b, i) else self:tapBook(b) end
             end,
         }
@@ -217,7 +231,7 @@ function Browser:render()
     local keep = self.keep_page and self.menu.page and self.menu.perpage
         and ((self.menu.page - 1) * self.menu.perpage + 1) or nil
     self.keep_page = nil
-    local subtitle = self.selecting and T("sel_subtitle", #self.sel_order) or ""
+    local subtitle = self.moving and T("move_subtitle") or self.selecting and T("sel_subtitle", #self.sel_order) or ""
     self.menu:switchItemTable(title, items, keep, nil, subtitle)
 end
 
@@ -266,6 +280,11 @@ end
 
 --- Haekchen oben links (und oberster Eintrag im Auswahl-Modus)
 function Browser:onSelectButton()
+    if self.moving then -- Haekchen beendet auch das Verschieben
+        self.moving = nil
+        self:render()
+        return
+    end
     if not self.selecting then
         self.selecting = true
         self:render()
@@ -360,6 +379,7 @@ function Browser:onHold(item)
             fn()
         end } }
     end
+    if self.moving then return end
     if entry.mimeType == Api.FOLDER_MIME then
         add(T("open"), function() self:enter(entry) end)
     elseif entry.on_device then
@@ -368,8 +388,72 @@ function Browser:onHold(item)
     else
         add(T("hold_download"), function() self.plugin:startJobs({ self:taskFor(entry, true) }) end)
     end
+    add(T("hold_rename"), function() self:rename(entry) end)
+    add(T("hold_move"), function() self:startMove(entry) end)
     dialog = ButtonDialog:new{ title = entry.display or entry.name, buttons = buttons }
     UIManager:show(dialog)
+end
+
+-- Verschieben und Umbenennen ---------------------------------------------------------------------
+
+local function copy_parts(parts)
+    local out = {}
+    for i, p in ipairs(parts) do out[i] = p end
+    return out
+end
+
+--- Neuer Name aus der Eingabe: Endung bleibt, auch wenn sie mitgetippt wurde. nil = nichts tun
+function Browser.renameTarget(old_name, input, is_folder)
+    local ext = not is_folder and old_name:match("(%.[^./]+)$") or ""
+    local v = (input or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if v == "" or v:find("/", 1, true) then return nil end
+    if ext ~= "" and #v > #ext and v:sub(-#ext):lower() == ext:lower() then v = v:sub(1, -#ext - 1) end
+    local new_name = v .. ext
+    if new_name == old_name then return nil end
+    return new_name
+end
+
+function Browser:rename(entry)
+    local is_folder = entry.mimeType == Api.FOLDER_MIME
+    local ext = not is_folder and entry.name:match("(%.[^./]+)$") or ""
+    local stem = ext ~= "" and entry.name:sub(1, -#ext - 1) or entry.name
+    local from_rel = copy_parts(self:top().parts)
+    local dialog
+    dialog = InputDialog:new{
+        title = T("rename_title"),
+        input = stem,
+        description = ext ~= "" and T("rename_ext", ext) or nil,
+        buttons = { {
+            { text = T("abort"), id = "close", callback = function() UIManager:close(dialog) end },
+            {
+                text = "OK",
+                is_enter_default = true,
+                callback = function()
+                    local new_name = Browser.renameTarget(entry.name, dialog:getInputText(), is_folder)
+                    UIManager:close(dialog)
+                    if new_name then self.plugin:moveInCloud(from_rel, entry.name, from_rel, new_name, is_folder) end
+                end,
+            },
+        } },
+    }
+    self.rename_dialog = dialog
+    UIManager:show(dialog)
+    dialog:onShowKeyboard()
+end
+
+function Browser:startMove(entry)
+    self.moving = { entry = entry, from_rel = copy_parts(self:top().parts) }
+    self:clearSelection()
+    self:render()
+end
+
+function Browser:moveHere()
+    local m = self.moving
+    if not m then return end
+    self.moving = nil
+    local to_rel = copy_parts(self:top().parts)
+    self:render()
+    self.plugin:moveInCloud(m.from_rel, m.entry.name, to_rel, m.entry.name, m.entry.mimeType == Api.FOLDER_MIME)
 end
 
 --- Nach einem Auftrag: Anzeige erneuern, ohne neu aus dem Netz zu laden.

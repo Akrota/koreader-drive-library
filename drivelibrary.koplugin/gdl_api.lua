@@ -194,6 +194,24 @@ function Api.createFolder(parent_id, name)
     return data
 end
 
+--- Datei oder Ordner verschieben und/oder umbenennen (in Drive, nichts wird kopiert).
+-- @param to_parent nil oder gleich from_parent: bleibt im Ordner; @param new_name nil: Name bleibt
+-- @return Eintrag oder nil, Fehlerschluessel
+function Api.moveItem(id, from_parent, to_parent, new_name)
+    local url = Api.api_url .. "/files/" .. socket_url.escape(id) .. "?fields=" .. socket_url.escape(FIELDS)
+    if to_parent and to_parent ~= from_parent then
+        url = url .. "&addParents=" .. socket_url.escape(to_parent) .. "&removeParents=" .. socket_url.escape(from_parent)
+    end
+    return api_json("PATCH", url, new_name and { name = new_name } or nil)
+end
+
+--- In den Drive-Papierkorb legen (30 Tage wiederherstellbar). @return true oder nil, Fehler
+function Api.trash(id)
+    local data, err = api_json("PATCH", Api.api_url .. "/files/" .. socket_url.escape(id) .. "?fields=id", { trashed = true })
+    if not data then return nil, err end
+    return true
+end
+
 --- Unterordner holen, auf Wunsch anlegen. @return Ordner-ID oder nil, Fehler
 function Api.ensureFolder(parent_id, name, create)
     local found, err = Api.findChild(parent_id, name)

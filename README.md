@@ -24,6 +24,11 @@ Google Drive as a cloud library: move books and comics off the device and downlo
 - **Cloud library:** Tools → Drive Library. Shows the Drive folder and, for each book, whether it is only in the cloud (☁) or also on the device (✓). Tap to download or open it.
 - **Several at once:** mark books in selection mode, then Tools → Drive Library → "Move selected to cloud" (or the gesture for it).
 - **Optional:** after closing a finished book, ask whether to move it to the cloud.
+- **Rename and move:** in the cloud library long-press a book or folder → "Rename" or "Move …". The device follows. Rename or move something in your library in KOReader's file manager, and Drive does the same (later, if there is no Wi-Fi).
+- **Back up new books (optional):** books that are not in Drive yet are uploaded in the background while charging or on Wi-Fi, without deleting them from the device.
+- **Back up settings (optional):** daily or weekly while charging, KOReader's settings, reading statistics, history, gestures and collections go to the folder `.KOReader-Backup` in Drive. The last 5 backups stay. Wi-Fi passwords, API keys and sign-in data are not included. To restore, pick a backup under "Restore a backup from Drive …": KOReader restarts and puts it in place. Your current settings are set aside first, so you can go back.
+
+*Rename and move, backing up new books and backing up/restoring settings are new in 0.6.0, currently a pre-release (test version). The stable version is 0.5.4.*
 
 Your **local library** is your KOReader home folder, the folder where your books are. You can choose another one under Settings → "Local library".
 
@@ -348,6 +353,11 @@ Google Drive als Cloud-Bibliothek: Bücher und Comics vom Gerät auslagern und b
 - **Cloud-Bibliothek:** Werkzeuge → Drive-Bibliothek. Zeigt den Drive-Ordner und bei jedem Buch, ob es nur in der Cloud (☁) oder auch auf dem Gerät (✓) liegt. Antippen lädt es herunter oder öffnet es.
 - **Mehrere auf einmal:** Im Auswahl-Modus Bücher markieren, dann Werkzeuge → Drive-Bibliothek → „Ausgewählte auslagern“ oder die Geste dafür.
 - **Optional:** Nach dem Schließen eines fertig gelesenen Buchs fragen, ob es ausgelagert werden soll.
+- **Umbenennen und verschieben:** In der Cloud-Bibliothek lang auf ein Buch oder einen Ordner drücken → „Umbenennen“ oder „Verschieben …“. Das Gerät folgt. Benennst du im Dateimanager von KOReader etwas in deiner Bibliothek um oder verschiebst es, macht Drive es nach (ohne WLAN später).
+- **Neue Bücher sichern (optional):** Bücher, die noch nicht in Drive liegen, werden beim Laden oder bei WLAN im Hintergrund hochgeladen, ohne sie vom Gerät zu löschen.
+- **Einstellungen sichern (optional):** Täglich oder wöchentlich am Ladekabel kommen KOReaders Einstellungen, Lesestatistik, Verlauf, Gesten und Sammlungen in den Ordner `.KOReader-Backup` in Drive. Die letzten 5 Stände bleiben. WLAN-Passwörter, API-Schlüssel und Zugangsdaten sind nicht dabei. Zurückspielen: unter „Gesicherten Stand aus Drive laden …“ einen Stand wählen, KOReader startet neu und setzt ihn ein. Der jetzige Stand wird vorher beiseitegelegt.
+
+*Umbenennen und Verschieben, neue Bücher sichern sowie Einstellungen sichern und zurückspielen sind neu in 0.6.0, zurzeit eine Vorabversion zum Testen. Die stabile Version ist 0.5.4.*
 
 Deine **lokale Bibliothek** ist dein KOReader-Home-Ordner, also der Ordner, in dem deine Bücher liegen. Unter Einstellungen → „Lokale Bibliothek“ kannst du einen anderen wählen.
 

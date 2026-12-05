@@ -67,6 +67,8 @@ local function copy_file(from, to)
     return ok and lfs.attributes(from, "size") == lfs.attributes(to, "size")
 end
 
+Sdr.copyFile = copy_file
+
 local function copy_tree(src, dst)
     util.makePath(dst)
     for e in lfs.dir(src) do

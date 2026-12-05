@@ -146,4 +146,71 @@ function Job.runSyncSdr(task)
 end
 
 
+--- Datei oder Ordner in Drive verschieben/umbenennen, so wie es auf dem Geraet geschehen ist (oder umgekehrt).
+-- Liegt das Buch nicht in Drive, passiert nichts. Die .sdr eines Buchs zieht mit.
+-- @return { ok, moved } / { ok, skipped } / { err }
+function Job.runRemoteMove(task)
+    local root, rerr = Api.ensureFolder("root", task.root_name)
+    if not root then return { err = rerr } end
+    local src, serr = Api.walk(root, task.from_rel)
+    if not src then
+        if serr == "not_found" then return { ok = true, skipped = true } end
+        return { err = serr }
+    end
+    local item, ferr = Api.findChild(src, task.from_name)
+    if ferr then return { err = ferr } end
+    if not item then return { ok = true, skipped = true } end
+    local dst, derr = Api.walk(root, task.to_rel, true)
+    if not dst then return { err = derr } end
+    if dst == item.id then return { err = "move_into_self" } end
+    local clash, cerr = Api.findChild(dst, task.to_name)
+    if cerr then return { err = cerr } end
+    if clash and clash.id ~= item.id then return { err = "exists_drive" } end
+    if dst == src and task.to_name == task.from_name then return { ok = true, skipped = true } end
+    local moved, merr = Api.moveItem(item.id, src, dst, task.to_name ~= task.from_name and task.to_name or nil)
+    if not moved then return { err = merr } end
+    local is_folder = item.mimeType == Api.FOLDER_MIME
+    if not is_folder then
+        local sdr = Api.findChild(src, Sdr.driveName(task.from_name))
+        if sdr and sdr.mimeType == Api.FOLDER_MIME then
+            local new_sdr = Sdr.driveName(task.to_name)
+            if not Api.findChild(dst, new_sdr) then
+                Api.moveItem(sdr.id, src, dst, new_sdr ~= sdr.name and new_sdr or nil)
+            end
+        end
+    end
+    return { ok = true, moved = true, is_folder = is_folder }
+end
+
+--- Einstellungen sichern: der vorbereitete Ordner (task.stage) kommt nach <Drive-Ordner>/<backup_folder>/<Datum>.
+-- Aeltere Staende als die letzten task.keep wandern in den Drive-Papierkorb.
+function Job.runSettingsBackup(task)
+    local root, rerr = Api.ensureFolder("root", task.root_name, true)
+    if not root then return { err = rerr } end
+    local base, berr = Api.ensureFolder(root, task.backup_folder, true)
+    if not base then return { err = berr } end
+    local ok, uerr = Api.uploadDir(task.stage, base, task.date)
+    if not ok then return { err = uerr } end
+    local list = Api.list(base) or {}
+    local dated = {}
+    for _, f in ipairs(list) do
+        if f.mimeType == Api.FOLDER_MIME and f.name:match("^%d%d%d%d%-%d%d%-%d%d$") then dated[#dated + 1] = f end
+    end
+    table.sort(dated, function(a, b) return a.name > b.name end)
+    local removed = 0
+    for i = (tonumber(task.keep) or 5) + 1, #dated do
+        if Api.trash(dated[i].id) then removed = removed + 1 end
+    end
+    return { ok = true, backed = true, removed = removed }
+end
+
+--- Einen gesicherten Stand herunterladen (nur in den Zwischenordner; eingesetzt wird beim Neustart)
+function Job.runSettingsRestore(task)
+    if Sdr.isDir(task.dest) then Sdr.remove(task.dest) end
+    local ok, err = Api.downloadDir(task.folder_id, task.dest)
+    if not ok then return { err = err } end
+    return { ok = true, restored = true }
+end
+
+
 return Job

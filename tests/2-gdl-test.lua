@@ -581,6 +581,229 @@ steps = {
         check("Keine Hilfsdateien direkt in cache/", #stray == 0, table.concat(stray, ", "))
         local s = G_reader_settings:readSetting("drivelibrary")
         s.prefetch_next, s.prefetch_count = nil, nil
+        -- 0.6.0 (1) Neue Buecher sichern, (2) Einstellungen sichern: beim Laden von selbst
+        write(LIB .. "/sich/Neu.epub", "neues buch")
+        write(LIB .. "/sich/Neu.sdr/metadata.epub.lua", 'return { ["last_page"] = 3 }')
+        local DL = getmetatable(plugin)
+        DL.force_charging = false
+        s.backup_new, s.settings_backup = "charging", "daily"
+        last_result = nil
+        DL.autoRun(true)
+        check("Sichern: nicht am Ladekabel -> nichts", not Job.isRunning() and last_result == nil)
+        DL.force_charging = true
+        DL.autoRun(true)
+        check("Sichern: am Ladekabel -> Auftrag", Job.isRunning())
+    end,
+    function()
+        -- Kaputt.cbz liegt aus einem frueheren Test mit anderem Inhalt in Drive: melden, nicht ueberschreiben
+        check("Sichern: leise, nur der echte Konflikt gemeldet", last_result and last_result.quiet == true and #last_result.fail == 1
+            and last_result.fail[1]:find("Kaputt.cbz", 1, true), last_result and last_result.fail[1])
+        check("Sichern: Buecher gesichert", last_result and (last_result.backed_up or 0) >= 1, last_result and last_result.backed_up)
+        check("Sichern: Buch bleibt auf dem Geraet", exists(LIB .. "/sich/Neu.epub") and exists(LIB .. "/sich/Neu.sdr"))
+        local root = Api.ensureFolder("root", "KOReader Library")
+        local dir = Api.walk(root, { "sich" })
+        check("Sichern: Buch und Lesestand in Drive", dir and Api.findChild(dir, "Neu.epub") and Api.findChild(dir, "Neu.sdr"))
+        check("Sichern: danach nichts mehr offen", #plugin:backupCandidates() == 0, #plugin:backupCandidates())
+        local base = Api.findChild(root, ".KOReader-Backup")
+        local today = base and Api.findChild(base.id, os.date("%Y-%m-%d"))
+        check("Einstellungen: Ordner mit Datum in Drive", today ~= nil)
+        check("Einstellungen: settings.reader.lua dabei", today and Api.findChild(today.id, "settings.reader.lua") ~= nil)
+        local names = {}
+        for _, x in ipairs(today and Api.list(today.id) or {}) do names[#names + 1] = x.name end
+        local joined = table.concat(names, ",")
+        check("Einstellungen: keine Passwoerter/Schluessel", not joined:find("network", 1, true) and not joined:find("keys", 1, true)
+            and not joined:find("drivelibrary", 1, true), joined)
+        check("Einstellungen: Zwischenordner weg", not exists(DataStorage:getDataDir() .. "/cache/drivelibrary/settings-backup"))
+        check("Einstellungen: Zeitpunkt gemerkt", type(G_reader_settings:readSetting("drivelibrary").settings_backup_last) == "number")
+        -- Zweiter Lauf direkt danach: Einstellungen erst am naechsten Tag wieder
+        last_result = nil
+        getmetatable(plugin).autoRun(true)
+        check("Einstellungen: nicht zweimal am Tag", not Job.isRunning())
+        -- Nur die letzten 5 Staende bleiben
+        for i = 1, 6 do Api.createFolder(base.id, "2020-01-0" .. i) end
+        last_result = nil
+        Job.add({ plugin:settingsBackupTask() })
+    end,
+    function()
+        local root = Api.ensureFolder("root", "KOReader Library")
+        local base = Api.findChild(root, ".KOReader-Backup")
+        local dated = Api.list(base.id) or {}
+        local has_today = false
+        for _, x in ipairs(dated) do if x.name == os.date("%Y-%m-%d") then has_today = true end end
+        check("Einstellungen: nur 5 Staende, aeltere im Papierkorb", #dated == 5 and has_today and server_state().trashed == 2, #dated .. "/" .. server_state().trashed)
+        local s = G_reader_settings:readSetting("drivelibrary")
+        s.backup_new, s.settings_backup = nil, nil
+        getmetatable(plugin).force_charging = nil
+        -- (3) Auf dem Geraet umbenennen (KOReaders Dateimanager) -> Drive folgt
+        local FileManager = require("apps/filemanager/filemanager")
+        last_result = nil
+        local ok = FileManager.instance:moveFile(LIB .. "/sich/Neu.epub", LIB .. "/sich/Umbenannt.epub")
+        DocSettings.updateLocation(LIB .. "/sich/Neu.epub", LIB .. "/sich/Umbenannt.epub")
+        check("Lokal umbenannt", ok and exists(LIB .. "/sich/Umbenannt.epub"))
+        check("Umbenennen: Auftrag fuer Drive gemerkt", s.pending_moves and #s.pending_moves == 1)
+    end,
+    function()
+        local s = G_reader_settings:readSetting("drivelibrary")
+        local root = Api.ensureFolder("root", "KOReader Library")
+        local dir = Api.walk(root, { "sich" })
+        check("Drive umbenannt (Buch)", Api.findChild(dir, "Umbenannt.epub") and not Api.findChild(dir, "Neu.epub"))
+        check("Drive umbenannt (Lesestand)", Api.findChild(dir, "Umbenannt.sdr") and not Api.findChild(dir, "Neu.sdr"))
+        check("Umbenennen: erledigt, nichts mehr offen", s.pending_moves == nil)
+        -- In einen anderen Ordner verschieben (Ausschneiden/Einfuegen)
+        os.execute("mkdir -p '" .. LIB .. "/ziel'")
+        last_result = nil
+        require("apps/filemanager/filemanager").instance:moveFile(LIB .. "/sich/Umbenannt.epub", LIB .. "/ziel")
+        DocSettings.updateLocation(LIB .. "/sich/Umbenannt.epub", LIB .. "/ziel/Umbenannt.epub")
+    end,
+    function()
+        local root = Api.ensureFolder("root", "KOReader Library")
+        local ziel = Api.walk(root, { "ziel" })
+        check("Drive verschoben in anderen Ordner", ziel and Api.findChild(ziel, "Umbenannt.epub") and not Api.findChild(Api.walk(root, { "sich" }), "Umbenannt.epub"))
+        -- Ausserhalb der Bibliothek: Drive bleibt unberuehrt
+        local before = server_state().patches
+        write("/work/gdltest/draussen/x.epub", "x")
+        require("apps/filemanager/filemanager").instance:moveFile("/work/gdltest/draussen/x.epub", "/work/gdltest/draussen/y.epub")
+        check("Ausserhalb der Bibliothek: kein Auftrag", not Job.isRunning() and server_state().patches == before)
+        -- (3) In der Cloud-Ansicht verschieben + umbenennen -> Geraet folgt
+        last_result = nil
+        plugin:moveInCloud({ "ziel" }, "Umbenannt.epub", { "sich2" }, "Final.epub", false)
+    end,
+    function()
+        check("Cloud: verschieben ohne Fehler", last_result and #last_result.fail == 0 and last_result.moved == 1, last_result and last_result.fail[1])
+        check("Cloud: Geraet folgt", exists(LIB .. "/sich2/Final.epub") and not exists(LIB .. "/ziel/Umbenannt.epub"))
+        check("Cloud: Lesestand folgt auf dem Geraet", DocSettings:open(LIB .. "/sich2/Final.epub"):readSetting("last_page") == 3)
+        local root = Api.ensureFolder("root", "KOReader Library")
+        local d = Api.walk(root, { "sich2" })
+        check("Cloud: Drive verschoben", d and Api.findChild(d, "Final.epub") and Api.findChild(d, "Final.sdr"))
+        -- Ordner in sich selbst: abgelehnt, kein Auftrag
+        plugin:moveInCloud({}, "sich2", { "sich2" }, "sich2", true)
+        check("Cloud: Ordner in sich selbst abgelehnt", not Job.isRunning())
+        -- Ordner umbenennen
+        last_result = nil
+        plugin:moveInCloud({}, "sich2", {}, "sich3", true)
+    end,
+    function()
+        check("Cloud: Ordner umbenannt auf dem Geraet", exists(LIB .. "/sich3/Final.epub") and not exists(LIB .. "/sich2"))
+        local root = Api.ensureFolder("root", "KOReader Library")
+        check("Cloud: Ordner umbenannt in Drive", Api.findChild(root, "sich3") and not Api.findChild(root, "sich2"))
+        -- Ohne WLAN: Verschiebung bleibt gemerkt und wird spaeter nachgeholt
+        getmetatable(plugin).force_online = false
+        require("apps/filemanager/filemanager").instance:moveFile(LIB .. "/sich3/Final.epub", LIB .. "/sich3/Offline.epub")
+        local s = G_reader_settings:readSetting("drivelibrary")
+        check("Ohne WLAN: gemerkt, kein Auftrag", s.pending_moves and #s.pending_moves == 1 and not Job.isRunning())
+        getmetatable(plugin).force_online = true
+        last_result = nil
+        getmetatable(plugin).autoRun(true)
+    end,
+    function()
+        local s = G_reader_settings:readSetting("drivelibrary")
+        local root = Api.ensureFolder("root", "KOReader Library")
+        local d = Api.walk(root, { "sich3" })
+        check("Spaeter nachgeholt", d and Api.findChild(d, "Offline.epub") and s.pending_moves == nil)
+        -- Umbenennen: Endung bleibt
+        check("Umbenennen: Endung bleibt", Browser.renameTarget("Band 1.cbz", "Band 01") == "Band 01.cbz"
+            and Browser.renameTarget("Band 1.cbz", "Band 01.CBZ") == "Band 01.cbz"
+            and Browser.renameTarget("Band 1.cbz", "  ") == nil and Browser.renameTarget("Band 1.cbz", "a/b") == nil
+            and Browser.renameTarget("Band 1.cbz", "Band 1") == nil and Browser.renameTarget("Reihe", "Reihe 2", true) == "Reihe 2")
+        -- Cloud-Ansicht: Ordner sich3 in den Ordner ziel verschieben
+        local b = Browser.show(plugin, root, "KOReader Library")
+        local function item_of(name)
+            for _, it in ipairs(b.menu.item_table) do if it.entry and it.entry.name == name then return it end end
+        end
+        local it = item_of("sich3")
+        local dlg
+        local orig_show = UIManager.show
+        UIManager.show = function(um, w, ...) dlg = w; return orig_show(um, w, ...) end
+        b:onHold(it)
+        UIManager.show = orig_show
+        local texts = {}
+        if dlg and dlg.buttontable then
+            for _, row in ipairs(dlg.buttontable.buttons or {}) do for _, btn in ipairs(row) do texts[#texts + 1] = btn.text end end
+            UIManager:close(dlg)
+        end
+        local joined = table.concat(texts, "|")
+        check("Lang druecken: Umbenennen und Verschieben", joined:find("Umbenennen", 1, true) or joined:find("Rename", 1, true), joined)
+        b:startMove(it.entry)
+        check("Verschieben: Ziel-Zeile oben", (b.menu.item_table[1].text or ""):find("sich3", 1, true) ~= nil, b.menu.item_table[1].text)
+        check("Verschieben: Ordner selbst ausgeblendet", item_of("sich3") == nil)
+        b.menu:onMenuSelect(item_of("ziel"))
+        check("Verschieben: in Unterordner gewechselt, Modus bleibt", #b.stack == 2 and b.moving ~= nil)
+        UIManager:forceRePaint()
+        os.execute("DISPLAY=:99 kor shot gdl_move >/dev/null 2>&1")
+        last_result = nil
+        b:moveHere()
+    end,
+    function()
+        check("Ansicht: verschoben ohne Fehler", last_result and #last_result.fail == 0 and last_result.moved == 1, last_result and last_result.fail[1])
+        check("Ansicht: Geraet folgt", exists(LIB .. "/ziel/sich3/Offline.epub") and not exists(LIB .. "/sich3"))
+        local root = Api.ensureFolder("root", "KOReader Library")
+        check("Ansicht: Drive verschoben", Api.walk(root, { "ziel", "sich3" }) ~= nil and not Api.findChild(root, "sich3"))
+        local b = Browser.current
+        if b then UIManager:close(b.menu); Browser.current = nil end
+    end,
+    function()
+        -- Zurueckspielen: Liste der Staende, nur erlaubte Dateien, Herunterladen in den Zwischenordner
+        local DL = getmetatable(plugin)
+        local list = plugin:restoreList() or {}
+        check("Zurueckspielen: Staende neueste zuerst", #list == 5 and list[1].name == os.date("%Y-%m-%d") and list[2].name == "2020-01-06",
+            list[1] and list[1].name)
+        check("Zurueckspielen: nur erlaubte Dateien", DL.restoreAllowed("settings.reader.lua") and DL.restoreAllowed("patches/a.lua")
+            and DL.restoreAllowed("settings/ZenOS/x.lua") and not DL.restoreAllowed("settings/network.lua")
+            and not DL.restoreAllowed("network.lua") and not DL.restoreAllowed("drivelibrary/refresh_token.txt")
+            and not DL.restoreAllowed("patchesX/a.lua"))
+        -- Fremde Datei in den Stand in Drive legen: darf nie eingesetzt werden
+        write("/work/gdltest/evil.lua", "boese")
+        Api.upload("/work/gdltest/evil.lua", list[1].id, "network.lua")
+        local empty = "/work/gdltest/leer"
+        os.execute("mkdir -p " .. empty)
+        check("Zurueckspielen: leerer Stand abgelehnt", DL.armRestore(empty) == nil and DL.pending_restore == nil)
+        DL.restore_asked = nil
+        DL.askRestart_orig = DL.askRestart
+        DL.askRestart = function(_, stage) DL.restore_asked = stage end
+        last_result = nil
+        Job.add({ plugin:restoreTask(list[1]) })
+    end,
+    function() end, -- askRestart kommt per nextTick
+    function()
+        local DL = getmetatable(plugin)
+        DL.askRestart = DL.askRestart_orig
+        local stage = DL.restoreStage()
+        check("Zurueckspielen: geladen ohne Fehler", last_result and last_result.restored and #last_result.fail == 0,
+            last_result and last_result.fail[1])
+        check("Zurueckspielen: Neustart-Frage", DL.restore_asked == stage)
+        check("Zurueckspielen: Stand im Zwischenordner", exists(stage .. "/settings.reader.lua") and exists(stage .. "/patches"))
+        -- Einsetzen in einen Test-Ordner (nicht in die echten Einstellungen)
+        local D = "/work/gdltest/data"
+        os.execute("rm -rf " .. D .. " && mkdir -p " .. D .. "/patches " .. D .. "/settings")
+        write(D .. "/settings.reader.lua", 'return { ["drivelibrary"] = { ["alt"] = true }, ["nur_lokal"] = "ja" }')
+        write(D .. "/history.lua", "lokal")
+        write(D .. "/patches/lokal.lua", "-- lokal")
+        write(D .. "/settings/network.lua", "geheim")
+        os.execute("rm -rf /work/gdltest/stage1 && cp -r '" .. stage .. "' /work/gdltest/stage1")
+        local ok = DL.applyRestore("/work/gdltest/stage1", D, { mein = "stand" })
+        check("Einsetzen: ohne Fehler", ok == true)
+        local s = dofile(D .. "/settings.reader.lua")
+        check("Einsetzen: Einstellungen aus dem Stand", s.nur_lokal == nil and s.drivelibrary and s.drivelibrary.mein == "stand"
+            and s.drivelibrary.alt == nil)
+        check("Einsetzen: Patches-Ordner wie im Stand", exists(D .. "/patches/2-gdl-start.lua") and not exists(D .. "/patches/lokal.lua"))
+        check("Einsetzen: fremde Datei nicht eingesetzt", not exists(D .. "/network.lua") and read(D .. "/settings/network.lua") == "geheim")
+        local before = D .. "/drivelibrary/before-restore"
+        check("Einsetzen: alter Stand beiseitegelegt", read(before .. "/history.lua") == "lokal" and exists(before .. "/patches/lokal.lua")
+            and not exists(before .. "/settings/network.lua"))
+        check("Einsetzen: Zwischenordner weg", not exists("/work/gdltest/stage1"))
+        -- Zurueck zum Stand davor
+        os.execute("rm -rf /work/gdltest/stage2 && cp -r '" .. before .. "' /work/gdltest/stage2")
+        DL.applyRestore("/work/gdltest/stage2", D, { mein = "stand" })
+        local s2 = dofile(D .. "/settings.reader.lua")
+        check("Rueckgaengig: alter Stand wieder da", read(D .. "/history.lua") == "lokal" and exists(D .. "/patches/lokal.lua")
+            and s2.nur_lokal == "ja" and s2.drivelibrary.mein == "stand")
+        -- Echter Ablauf beim Beenden: Stand vormerken, eingesetzt wird erst nach Device:exit (prueft test_gdl.sh)
+        local D2 = "/work/gdltest/data2"
+        os.execute("rm -rf " .. D2 .. " && mkdir -p " .. D2)
+        write(D2 .. "/history.lua", "vor dem Beenden")
+        DL.restore_data_dir = D2
+        check("Beenden: Stand vorgemerkt", DL.armRestore(stage) == true and DL.pending_restore == stage)
+        check("Beenden: noch nichts eingesetzt", read(D2 .. "/history.lua") == "vor dem Beenden")
     end,
 }
 

@@ -56,7 +56,9 @@ local ok, err = pcall(function()
         return true
     end
 
-    local run = ({ offload = Tasks.runOffload, next = Tasks.runNext, syncsdr = Tasks.runSyncSdr })[task.kind] or Tasks.runDownload
+    local run = ({ offload = Tasks.runOffload, backup = Tasks.runOffload, next = Tasks.runNext, syncsdr = Tasks.runSyncSdr,
+        remotemove = Tasks.runRemoteMove, settingsbackup = Tasks.runSettingsBackup,
+        settingsrestore = Tasks.runSettingsRestore })[task.kind] or Tasks.runDownload
     local ok_r, result = pcall(run, task, progress)
     if not ok_r then result = { err = "unknown:" .. tostring(result) } end
     write_result(result)

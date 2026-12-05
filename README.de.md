@@ -24,6 +24,11 @@ Google Drive als Cloud-Bibliothek: Bücher und Comics vom Gerät auslagern und b
 - **Cloud-Bibliothek:** Werkzeuge → Drive-Bibliothek. Zeigt den Drive-Ordner und bei jedem Buch, ob es nur in der Cloud (☁) oder auch auf dem Gerät (✓) liegt. Antippen lädt es herunter oder öffnet es.
 - **Mehrere auf einmal:** Im Auswahl-Modus Bücher markieren, dann Werkzeuge → Drive-Bibliothek → „Ausgewählte auslagern“ oder die Geste dafür.
 - **Optional:** Nach dem Schließen eines fertig gelesenen Buchs fragen, ob es ausgelagert werden soll.
+- **Umbenennen und verschieben:** In der Cloud-Bibliothek lang auf ein Buch oder einen Ordner drücken → „Umbenennen“ oder „Verschieben …“. Das Gerät folgt. Benennst du im Dateimanager von KOReader etwas in deiner Bibliothek um oder verschiebst es, macht Drive es nach (ohne WLAN später).
+- **Neue Bücher sichern (optional):** Bücher, die noch nicht in Drive liegen, werden beim Laden oder bei WLAN im Hintergrund hochgeladen, ohne sie vom Gerät zu löschen.
+- **Einstellungen sichern (optional):** Täglich oder wöchentlich am Ladekabel kommen KOReaders Einstellungen, Lesestatistik, Verlauf, Gesten und Sammlungen in den Ordner `.KOReader-Backup` in Drive. Die letzten 5 Stände bleiben. WLAN-Passwörter, API-Schlüssel und Zugangsdaten sind nicht dabei. Zurückspielen: unter „Gesicherten Stand aus Drive laden …“ einen Stand wählen, KOReader startet neu und setzt ihn ein. Der jetzige Stand wird vorher beiseitegelegt, du kannst also zurück.
+
+*Umbenennen und Verschieben, neue Bücher sichern sowie Einstellungen sichern und zurückspielen sind neu in 0.6.0, zurzeit eine Vorabversion zum Testen. Die stabile Version ist 0.5.4.*
 
 Deine **lokale Bibliothek** ist dein KOReader-Home-Ordner, also der Ordner, in dem deine Bücher liegen. Unter Einstellungen → „Lokale Bibliothek“ kannst du einen anderen wählen.
 

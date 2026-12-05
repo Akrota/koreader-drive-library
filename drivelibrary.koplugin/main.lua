@@ -81,6 +81,8 @@ function DriveLibrary.placeInToolsMenu()
 end
 
 function DriveLibrary:init()
+    DriveLibrary.instance = self
+    DriveLibrary.installMoveHook()
     DriveLibrary.placeInToolsMenu()
     self.ui.menu:registerToMainMenu(self)
     self:onDispatcherRegisterActions()
@@ -103,6 +105,15 @@ function DriveLibrary:init()
                 end,
             } }
         end)
+    end
+    -- Uebrig gebliebener Stand zum Zurueckspielen (z. B. nach einem Absturz): weg damit
+    if not DriveLibrary.pending_restore and not Job.isRunning() and Sdr.isDir(DriveLibrary.restoreStage()) then
+        Sdr.remove(DriveLibrary.restoreStage())
+    end
+    -- Kurz nach dem Start einmal pruefen, ob gesichert werden soll (nur im Dateimanager, nur einmal)
+    if self.ui.file_chooser and not DriveLibrary.startup_checked then
+        DriveLibrary.startup_checked = true
+        UIManager:scheduleIn(DriveLibrary.STARTUP_DELAY, function() DriveLibrary.autoRun() end)
     end
 end
 
@@ -317,7 +328,17 @@ DriveLibrary.notify = notify
 
 local function show_summary(r)
     refresh_file_manager()
-    Browser.refreshCurrent()
+    if r.moved and Browser.current and Browser.current.menu and UIManager:isWidgetShown(Browser.current.menu) then
+        pcall(Browser.current.load, Browser.current)
+    else
+        Browser.refreshCurrent()
+    end
+    -- Voller Sicherungs-Lauf: gleich weitermachen, solange noch Buecher fehlen
+    if (r.backed_up or 0) >= DriveLibrary.BACKUP_BATCH and not r.cancelled then
+        UIManager:scheduleIn(30, function() DriveLibrary.autoRun(true) end)
+    end
+    -- Zurueckspielen geladen: die Frage nach dem Neustart kommt von Job.on_settings_restored
+    if r.restored and #r.fail == 0 and not r.cancelled then return end
     -- Hintergrund-Auftraege beim Lesen: nur ein kurzer Hinweis, kein Fenster
     if r.quiet then
         if #r.fail > 0 then
@@ -332,6 +353,10 @@ local function show_summary(r)
             end
         elseif r.offloaded > 0 then
             notify(T("note_offloaded", r.offloaded))
+        elseif (r.backup_uploaded or 0) > 0 then
+            notify(T("note_backed_up", r.backup_uploaded))
+        elseif r.settings_backed then
+            notify(T("note_settings_backed"))
         end
         return
     end
@@ -355,6 +380,9 @@ local function show_summary(r)
     local lines = { T("done_title") }
     if r.offloaded > 0 then lines[#lines + 1] = T("done_offload", r.offloaded) end
     if r.downloaded > 0 then lines[#lines + 1] = T("done_download", r.downloaded) end
+    if (r.backed_up or 0) > 0 then lines[#lines + 1] = T("done_backup", r.backed_up, r.backup_uploaded or 0) end
+    if r.settings_backed then lines[#lines + 1] = T("done_settings") end
+    if (r.moved or 0) > 0 then lines[#lines + 1] = T("done_moved", r.moved) end
     if #r.fail > 0 then lines[#lines + 1] = T("done_failed", #r.fail) end
     if r.cancelled then lines[#lines + 1] = T("done_cancelled") end
     for _, l in ipairs(r.fail) do lines[#lines + 1] = "• " .. l end
@@ -437,6 +465,579 @@ local function book_exts()
     local list = {}
     for e in pairs(BOOK_EXT) do list[#list + 1] = e end
     return list
+end
+
+-- ── Sichern ohne Loeschen (1), Einstellungen sichern (2) ─────────────────────────────────────────
+DriveLibrary.STARTUP_DELAY = 60     -- Sekunden nach dem Start, bevor geprueft wird
+DriveLibrary.AUTO_GAP = 600         -- hoechstens alle 10 Minuten von selbst pruefen
+DriveLibrary.BACKUP_BATCH = 20      -- Buecher pro Lauf; danach geht es im naechsten Lauf weiter
+DriveLibrary.SETTINGS_KEEP = 5      -- so viele Einstellungs-Staende bleiben in Drive
+DriveLibrary.BACKUP_FOLDER = ".KOReader-Backup"
+-- Nur diese Dateien und Ordner (keine Passwoerter oder Schluessel: network.lua, story_recall_keys.lua,
+-- Zugangsdaten der Drive-Bibliothek, Cloud- und Wallabag-Konten bleiben auf dem Geraet)
+DriveLibrary.SETTINGS_FILES = {
+    "settings.reader.lua", "history.lua", "defaults.custom.lua",
+    "settings/statistics.sqlite3", "settings/vocabulary_builder.sqlite3", "settings/story_recall_series.lua",
+    "settings/gestures.lua", "settings/collection.lua", "settings/bookshortcuts.lua", "settings/lookup_history.lua",
+    "settings/profiles.lua", "settings/customisablesleepscreen.lua", "settings/customisablesleepscreen_presets.lua",
+    "settings/comicpanelzoom.json",
+}
+DriveLibrary.SETTINGS_DIRS = { "settings/ZenOS", "patches", "styletweaks" }
+
+local function is_charging()
+    if DriveLibrary.force_charging ~= nil then return DriveLibrary.force_charging end -- nur fuer Tests
+    local ok, Device = pcall(require, "device")
+    if not ok or not Device.getPowerDevice then return false end
+    local ok2, charging = pcall(function() return Device:getPowerDevice():isCharging() end)
+    return ok2 and charging == true
+end
+
+local backup_index_cache
+local function backup_index()
+    if not backup_index_cache then
+        backup_index_cache = require("luasettings"):open(Api.credentialsDir() .. "/backup_index.lua")
+    end
+    return backup_index_cache
+end
+DriveLibrary.backupIndex = backup_index
+
+local function file_sig(file)
+    local a = lfs.attributes(file)
+    return a and a.mode == "file" and (a.size .. ":" .. a.modification) or nil
+end
+
+--- Buecher der Bibliothek, die noch nicht (in diesem Stand) nach Drive gesichert sind
+function DriveLibrary:backupCandidates(limit)
+    local idx = backup_index()
+    local open = self:openFile()
+    local out = {}
+    for _, file in ipairs(self:booksIn(self:rootDir())) do
+        if file ~= open and not file:match("%.part$") then
+            local sig = file_sig(file)
+            if sig and idx:readSetting(file) ~= sig then
+                out[#out + 1] = file
+                if limit and #out >= limit then break end
+            end
+        end
+    end
+    return out
+end
+
+function DriveLibrary:backupTasks(limit)
+    local tasks = {}
+    for _, file in ipairs(self:backupCandidates(limit)) do
+        local parts, name = self:relParts(file)
+        if parts then
+            local task = self:offloadTask(file, parts, name)
+            task.kind, task.quiet = "backup", true
+            tasks[#tasks + 1] = task
+        end
+    end
+    return tasks
+end
+
+Job.on_backed_up = function(task)
+    local sig = file_sig(task.file)
+    if sig then
+        local idx = backup_index()
+        idx:saveSetting(task.file, sig)
+        idx:flush()
+    end
+end
+
+--- Die gesicherten Einstellungs-Dateien von src nach dst kopieren (nur die aus der Liste oben).
+-- @return Anzahl kopierter Dateien/Ordner, oder nil wenn etwas nicht kopiert werden konnte
+local function copy_settings(src_dir, dst_dir)
+    local util = require("util")
+    util.makePath(dst_dir)
+    local n = 0
+    for _, rel in ipairs(DriveLibrary.SETTINGS_FILES) do
+        local src = src_dir .. "/" .. rel
+        if lfs.attributes(src, "mode") == "file" then
+            local dst = dst_dir .. "/" .. rel
+            util.makePath(dst:match("^(.*)/[^/]+$"))
+            if not Sdr.copyFile(src, dst) then return nil end
+            n = n + 1
+        end
+    end
+    for _, rel in ipairs(DriveLibrary.SETTINGS_DIRS) do
+        local src = src_dir .. "/" .. rel
+        if Sdr.isDir(src) then
+            util.makePath((dst_dir .. "/" .. rel):match("^(.*)/[^/]+$"))
+            if not Sdr.copyDir(src, dst_dir .. "/" .. rel, true) then return nil end
+            n = n + 1
+        end
+    end
+    return n
+end
+DriveLibrary.copySettings = copy_settings
+
+--- Einstellungen in einen eigenen Ordner kopieren (fester Stand fuers Hochladen)
+function DriveLibrary:settingsBackupTask()
+    local data = DataStorage:getDataDir()
+    local stage = data .. "/cache/drivelibrary/settings-backup"
+    pcall(function() G_reader_settings:flush() end)
+    if Sdr.isDir(stage) then Sdr.remove(stage) end
+    local n = copy_settings(data, stage)
+    if not n or n == 0 then
+        Sdr.remove(stage)
+        return nil
+    end
+    return {
+        kind = "settingsbackup", quiet = true, key = "settings", stage = stage, date = os.date("%Y-%m-%d"),
+        root_name = self:folderName(), backup_folder = DriveLibrary.BACKUP_FOLDER, keep = DriveLibrary.SETTINGS_KEEP,
+    }
+end
+
+Job.on_settings_backed = function(task)
+    settings().settings_backup_last = os.time()
+    if task.stage then Sdr.remove(task.stage) end
+end
+
+local SETTINGS_GAP = { daily = 20 * 3600, weekly = 6 * 24 * 3600 }
+
+--- Von selbst: Buecher sichern, Einstellungen sichern, offene Verschiebungen nach Drive nachholen.
+-- force: Pause zwischen zwei Pruefungen ignorieren (nach einem vollen Lauf, oder "Jetzt sichern")
+function DriveLibrary.autoRun(force)
+    local self = DriveLibrary.instance
+    if not self or Job.isRunning() or not Api.credentials() then return end
+    if not force and os.time() - (DriveLibrary.last_auto or 0) < DriveLibrary.AUTO_GAP then return end
+    DriveLibrary.last_auto = os.time()
+    local s = settings()
+    local charging, net = is_charging(), online()
+    local tasks = {}
+    for _, m in ipairs(s.pending_moves or {}) do tasks[#tasks + 1] = m end
+    if (s.backup_new == "charging" and charging) or (s.backup_new == "wifi" and net) then
+        for _, task in ipairs(self:backupTasks(DriveLibrary.BACKUP_BATCH)) do tasks[#tasks + 1] = task end
+    end
+    local gap = SETTINGS_GAP[s.settings_backup or ""]
+    if gap and charging and os.time() - (s.settings_backup_last or 0) >= gap then
+        local task = self:settingsBackupTask()
+        if task then tasks[#tasks + 1] = task end
+    end
+    if #tasks == 0 then return end
+    -- "bei WLAN": WLAN nicht selbst einschalten; beim Laden schon (ausser im Flugmodus)
+    if not net and not charging then return end
+    with_wifi(function() Job.add(tasks) end)
+end
+
+function DriveLibrary:backupNow()
+    if not self:checkCredentials() then return end
+    local tasks = self:backupTasks(DriveLibrary.BACKUP_BATCH * 5)
+    if #tasks == 0 then
+        UIManager:show(InfoMessage:new{ text = T("backup_nothing") })
+        return
+    end
+    for _, t in ipairs(tasks) do t.quiet = false end
+    self:startJobs(tasks)
+end
+
+function DriveLibrary:settingsBackupNow()
+    if not self:checkCredentials() then return end
+    local task = self:settingsBackupTask()
+    if not task then return end
+    task.quiet = false
+    self:startJobs({ task })
+end
+
+-- ── Einstellungen aus Drive zurueckspielen ───────────────────────────────────────────────────────
+-- KOReader schreibt seine Einstellungen beim Beenden selbst. Darum werden die Dateien erst ganz am
+-- Ende eingesetzt (nach Device:exit, wenn KOReader alles gespeichert hat), dann startet KOReader neu.
+-- Vorher kommt der aktuelle Stand nach drivelibrary/before-restore, damit man zurueck kann.
+local function restore_stage() return Api.credentialsDir() .. "/restore" end
+local function before_restore_dir() return Api.credentialsDir() .. "/before-restore" end
+DriveLibrary.restoreStage = restore_stage
+DriveLibrary.beforeRestoreDir = before_restore_dir
+
+--- Gesicherte Staende in Drive (neueste zuerst). @return Liste { name, id } oder nil, Fehler
+function DriveLibrary:restoreList()
+    local root, err = Api.ensureFolder("root", self:folderName(), false)
+    if not root then return err == "not_found" and {} or nil, err end
+    local base, berr = Api.ensureFolder(root, DriveLibrary.BACKUP_FOLDER, false)
+    if not base then return berr == "not_found" and {} or nil, berr end
+    local files, lerr = Api.list(base)
+    if not files then return nil, lerr end
+    local out = {}
+    for _, f in ipairs(files) do
+        if f.mimeType == Api.FOLDER_MIME and f.name:match("^%d%d%d%d%-%d%d%-%d%d$") then
+            out[#out + 1] = { name = f.name, id = f.id }
+        end
+    end
+    table.sort(out, function(a, b) return a.name > b.name end)
+    return out
+end
+
+local function date_text(name)
+    local y, m, d = name:match("^(%d+)%-(%d+)%-(%d+)$")
+    return y and (d .. "." .. m .. "." .. y) or name
+end
+
+function DriveLibrary:chooseRestore()
+    if not self:checkCredentials() then return end
+    local NetworkMgr = require("ui/network/manager")
+    NetworkMgr:runWhenOnline(function()
+        local list, err = self:restoreList()
+        if not list then
+            UIManager:show(InfoMessage:new{ text = self:errorText(err) })
+            return
+        end
+        if #list == 0 then
+            UIManager:show(InfoMessage:new{ text = T("restore_none") })
+            return
+        end
+        local ButtonDialog = require("ui/widget/buttondialog")
+        local dialog
+        local buttons = {}
+        for _, entry in ipairs(list) do
+            buttons[#buttons + 1] = { {
+                text = date_text(entry.name),
+                callback = function()
+                    UIManager:close(dialog)
+                    self:confirmRestore(entry)
+                end,
+            } }
+        end
+        buttons[#buttons + 1] = { { text = T("abort"), callback = function() UIManager:close(dialog) end } }
+        dialog = ButtonDialog:new{ title = T("restore_choose"), buttons = buttons }
+        UIManager:show(dialog)
+    end)
+end
+
+function DriveLibrary:restoreTask(entry)
+    return { kind = "settingsrestore", key = "restore", folder_id = entry.id, date = entry.name, dest = restore_stage() }
+end
+
+function DriveLibrary:confirmRestore(entry)
+    UIManager:show(ConfirmBox:new{
+        text = T("restore_confirm", date_text(entry.name)),
+        ok_text = T("restore_ok"),
+        ok_callback = function()
+            Sdr.remove(restore_stage())
+            self:startJobs({ self:restoreTask(entry) })
+        end,
+    })
+end
+
+--- Alle Dateien im heruntergeladenen Stand, die zurueckgespielt werden duerfen (nur die Liste oben)
+local function restore_allowed(rel)
+    for _, f in ipairs(DriveLibrary.SETTINGS_FILES) do
+        if rel == f then return true end
+    end
+    for _, d in ipairs(DriveLibrary.SETTINGS_DIRS) do
+        if rel:sub(1, #d + 1) == d .. "/" then return true end
+    end
+    return false
+end
+DriveLibrary.restoreAllowed = restore_allowed
+
+local function count_allowed(dir, prefix, n)
+    n = n or 0
+    for e in lfs.dir(dir) do
+        if e ~= "." and e ~= ".." then
+            local p, rel = dir .. "/" .. e, prefix and (prefix .. "/" .. e) or e
+            local m = lfs.attributes(p, "mode")
+            if m == "directory" then
+                n = count_allowed(p, rel, n)
+            elseif m == "file" and restore_allowed(rel) then
+                n = n + 1
+            end
+        end
+    end
+    return n
+end
+
+--- Den Stand in stage beim naechsten Beenden einsetzen. @return true oder nil, Fehlerschluessel
+function DriveLibrary.armRestore(stage)
+    if not Sdr.isDir(stage) or count_allowed(stage) == 0 then return nil, "restore_empty" end
+    DriveLibrary.pending_restore = stage
+    if not DriveLibrary.exit_hooked then
+        DriveLibrary.exit_hooked = true
+        local Device = require("device")
+        local orig = Device.exit
+        Device.exit = function(dev, ...)
+            local own = G_reader_settings and G_reader_settings:readSetting(SETTINGS_KEY)
+            orig(dev, ...)
+            local pending = DriveLibrary.pending_restore
+            if pending then
+                DriveLibrary.pending_restore = nil
+                local ok, err = pcall(DriveLibrary.applyRestore, pending, DriveLibrary.restore_data_dir, own) -- data_dir nur in Tests gesetzt
+                if not ok then logger.err("DriveLibrary: restore failed", tostring(err)) end
+            end
+        end
+    end
+    return true
+end
+
+function DriveLibrary.disarmRestore()
+    local stage = DriveLibrary.pending_restore
+    DriveLibrary.pending_restore = nil
+    if stage then Sdr.remove(stage) end
+end
+
+--- Einsetzen (laeuft beim Beenden, nachdem KOReader alles gespeichert hat).
+-- data_dir nur fuer Tests; sonst der KOReader-Ordner. own: die Einstellungen dieses Plugins, die bleiben.
+-- @return true oder nil, Fehler
+function DriveLibrary.applyRestore(stage, data_dir, own)
+    local data = data_dir or DataStorage:getDataDir()
+    -- 1. Aktuellen Stand beiseitelegen. Klappt das nicht, wird nichts ersetzt.
+    local before = data_dir and (data .. "/drivelibrary/before-restore") or before_restore_dir()
+    local tmp = before .. ".new"
+    Sdr.remove(tmp)
+    if not copy_settings(data, tmp) then
+        Sdr.remove(tmp)
+        return nil, "before"
+    end
+    Sdr.remove(before)
+    if not os.rename(tmp, before) then return nil, "before" end
+    -- 2. Dateien und Ordner aus dem Stand einsetzen
+    local util = require("util")
+    for _, rel in ipairs(DriveLibrary.SETTINGS_FILES) do
+        local src = stage .. "/" .. rel
+        if lfs.attributes(src, "mode") == "file" then
+            local dst = data .. "/" .. rel
+            util.makePath(dst:match("^(.*)/[^/]+$"))
+            if Sdr.copyFile(src, dst .. ".restore") then
+                os.rename(dst .. ".restore", dst)
+            else
+                os.remove(dst .. ".restore")
+                logger.warn("DriveLibrary: restore skipped", rel)
+            end
+        end
+    end
+    for _, rel in ipairs(DriveLibrary.SETTINGS_DIRS) do
+        local src = stage .. "/" .. rel
+        if Sdr.isDir(src) then
+            util.makePath((data .. "/" .. rel):match("^(.*)/[^/]+$"))
+            if not Sdr.copyDir(src, data .. "/" .. rel, true) then logger.warn("DriveLibrary: restore skipped", rel) end
+        end
+    end
+    -- 3. Die eigenen Einstellungen dieses Plugins bleiben wie jetzt (offene Verschiebungen, Zeitpunkte)
+    local reader = data .. "/settings.reader.lua"
+    if own ~= nil and lfs.attributes(stage .. "/settings.reader.lua", "mode") == "file" then
+        local s = require("luasettings"):open(reader)
+        s:saveSetting(SETTINGS_KEY, own)
+        s:flush()
+    end
+    Sdr.remove(stage)
+    logger.info("DriveLibrary: settings restored")
+    return true
+end
+
+--- Nach dem Herunterladen: einsetzen vormerken und neu starten (oder abbrechen)
+function DriveLibrary:askRestart(stage)
+    local ok, err = DriveLibrary.armRestore(stage)
+    if not ok then
+        Sdr.remove(stage)
+        UIManager:show(InfoMessage:new{ text = T(err) })
+        return
+    end
+    UIManager:show(ConfirmBox:new{
+        text = T("restore_restart"),
+        ok_text = T("restart"),
+        cancel_text = T("abort"),
+        ok_callback = function() UIManager:restartKOReader() end,
+        cancel_callback = function() DriveLibrary.disarmRestore() end,
+    })
+end
+
+--- Den Stand von vor dem letzten Zurueckspielen wieder einsetzen (ohne WLAN)
+function DriveLibrary:undoRestore()
+    local before = before_restore_dir()
+    if not Sdr.isDir(before) then return end
+    UIManager:show(ConfirmBox:new{
+        text = T("restore_undo_confirm"),
+        ok_text = T("restore_ok"),
+        ok_callback = function()
+            local stage = restore_stage()
+            Sdr.remove(stage)
+            if not Sdr.copyDir(before, stage, true) then
+                UIManager:show(InfoMessage:new{ text = T("restore_empty") })
+                return
+            end
+            self:askRestart(stage)
+        end,
+    })
+end
+
+Job.on_settings_restored = function(task)
+    if DriveLibrary.instance then
+        UIManager:nextTick(function() DriveLibrary.instance:askRestart(task.dest) end)
+    end
+end
+
+function DriveLibrary:onCharging()
+    UIManager:scheduleIn(20, function() DriveLibrary.autoRun() end)
+end
+
+function DriveLibrary:onNetworkConnected()
+    UIManager:scheduleIn(10, function() DriveLibrary.autoRun() end)
+end
+
+-- ── Verschieben und Umbenennen (3): Geraet und Drive bleiben gleich ───────────────────────────────
+local function base_name(path) return path:match("([^/]+)/*$") end
+
+--- Ein Buch oder Ordner auf dem Geraet verschieben, wie KOReaders Dateimanager es tut (Lesedaten,
+--- Verlauf, Sammlungen), ohne dass Drive noch einmal angestossen wird. @return true oder nil, Grund
+function DriveLibrary.moveLocal(from, to)
+    if lfs.attributes(to, "mode") then return nil, "local_exists" end
+    local is_file = lfs.attributes(from, "mode") == "file"
+    require("util").makePath(to:match("^(.*)/[^/]+$"))
+    if not os.rename(from, to) then return nil, "local_move" end
+    local DocSettings = require("docsettings")
+    local ReadHistory = require("readhistory")
+    local ok_c, ReadCollection = pcall(require, "readcollection")
+    if is_file then
+        pcall(DocSettings.updateLocation, from, to)
+        pcall(ReadHistory.updateItem, ReadHistory, from, to)
+        if ok_c then pcall(ReadCollection.updateItem, ReadCollection, from, to) end
+        local ok_b, BIM = pcall(require, "bookinfomanager")
+        if ok_b and BIM and BIM.deleteBookInfo then pcall(BIM.deleteBookInfo, BIM, from) end
+    else
+        pcall(ReadHistory.updateItemsByPath, ReadHistory, from, to)
+        if ok_c then pcall(ReadCollection.updateItemsByPath, ReadCollection, from, to) end
+    end
+    return true
+end
+
+--- Sicherheitskopie der Lesedaten (ausgelagerte Buecher) mitziehen
+function DriveLibrary:moveArchive(from_rel, from_name, to_rel, to_name, is_folder)
+    local data = DataStorage:getDataDir()
+    local a, b
+    if is_folder then
+        a = Sdr.archivePath(data, from_rel, "x.cbz"):match("^(.*)/[^/]+$") .. "/" .. from_name
+        b = Sdr.archivePath(data, to_rel, "x.cbz"):match("^(.*)/[^/]+$") .. "/" .. to_name
+    else
+        a, b = Sdr.archivePath(data, from_rel, from_name), Sdr.archivePath(data, to_rel, to_name)
+    end
+    if Sdr.isDir(a) and not lfs.attributes(b, "mode") then
+        require("util").makePath(b:match("^(.*)/[^/]+$"))
+        os.rename(a, b)
+    end
+end
+
+local function same_list(x, y)
+    if #x ~= #y then return false end
+    for i = 1, #x do if x[i] ~= y[i] then return false end end
+    return true
+end
+
+function DriveLibrary:moveTask(from_rel, from_name, to_rel, to_name, local_follow)
+    return {
+        kind = "remotemove", quiet = not local_follow, root_name = self:folderName(),
+        from_rel = from_rel, from_name = from_name, to_rel = to_rel, to_name = to_name,
+        local_follow = local_follow or nil,
+        key = table.concat(from_rel, "/") .. "/" .. from_name .. ">" .. table.concat(to_rel, "/") .. "/" .. to_name,
+    }
+end
+
+--- Auf dem Geraet wurde verschoben oder umbenannt (KOReaders Dateimanager): Drive nachziehen.
+function DriveLibrary:onLocalMoved(from, to)
+    if not Api.credentials() then return end
+    local name = base_name(from)
+    local dest = to
+    if lfs.attributes(to, "mode") == "directory" and lfs.attributes(to .. "/" .. name, "mode") and not lfs.attributes(from, "mode") then
+        dest = to .. "/" .. name -- in einen Ordner verschoben
+    end
+    local mode = lfs.attributes(dest, "mode")
+    if not mode then return end
+    if mode == "file" and not self:isBook(name) then return end
+    local from_rel, from_name = self:relParts(from)
+    local to_rel, to_name = self:relParts(dest)
+    if not from_rel or not to_rel then return end -- ausserhalb der Bibliothek: Drive bleibt
+    if same_list(from_rel, to_rel) and from_name == to_name then return end
+    self:moveArchive(from_rel, from_name, to_rel, to_name, mode == "directory")
+    local task = self:moveTask(from_rel, from_name, to_rel, to_name, false)
+    local s = settings()
+    s.pending_moves = s.pending_moves or {}
+    table.insert(s.pending_moves, task)
+    with_wifi(function() Job.add({ task }) end)
+end
+
+local function drop_pending(task)
+    local s = settings()
+    for i = #(s.pending_moves or {}), 1, -1 do
+        if s.pending_moves[i].key == task.key then table.remove(s.pending_moves, i) end
+    end
+    if s.pending_moves and #s.pending_moves == 0 then s.pending_moves = nil end
+end
+
+--- In der Cloud-Ansicht verschoben/umbenannt: Drive ist erledigt, jetzt das Geraet nachziehen.
+-- @return true, oder false und Fehlerschluessel
+Job.on_remote_moved = function(task, result)
+    drop_pending(task)
+    if not task.local_follow then return true end
+    local self = DriveLibrary.instance
+    local root = self:rootDir()
+    local function path(rel, name)
+        local p = root
+        for _, x in ipairs(rel) do p = p .. "/" .. x end
+        return p .. "/" .. name
+    end
+    local from, to = path(task.from_rel, task.from_name), path(task.to_rel, task.to_name)
+    local is_folder = result.is_folder
+    if lfs.attributes(from, "mode") then
+        local ok, why = DriveLibrary.moveLocal(from, to)
+        if not ok then return false, why end
+        if not is_folder then Sdr.removeEmptyParents(from:match("^(.*)/[^/]+$"), root) end
+    end
+    self:moveArchive(task.from_rel, task.from_name, task.to_rel, task.to_name, is_folder)
+    refresh_file_manager()
+    return true
+end
+
+Job.on_remote_move_failed = function(task, result)
+    -- Ein echter Konflikt (Name schon da) wird nicht ewig wiederholt; Netzfehler schon
+    if result and (result.err == "exists_drive" or result.err == "move_into_self") then drop_pending(task) end
+end
+
+--- Aus der Cloud-Ansicht: in Drive verschieben/umbenennen, danach auf dem Geraet genauso.
+function DriveLibrary:moveInCloud(from_rel, from_name, to_rel, to_name, is_folder)
+    if same_list(from_rel, to_rel) and from_name == to_name then return end
+    if is_folder then
+        local inside = {}
+        for i, x in ipairs(from_rel) do inside[i] = x end
+        inside[#inside + 1] = from_name
+        local into_self = #to_rel >= #inside
+        for i = 1, #inside do if to_rel[i] ~= inside[i] then into_self = false end end
+        if into_self then
+            UIManager:show(InfoMessage:new{ text = T("move_into_self") })
+            return
+        end
+    end
+    local root = self:rootDir()
+    local function path(rel, name)
+        local p = root
+        for _, x in ipairs(rel) do p = p .. "/" .. x end
+        return p .. "/" .. name
+    end
+    local open = self:openFile()
+    local from = path(from_rel, from_name)
+    if open and (open == from or open:sub(1, #from + 1) == from .. "/") then
+        UIManager:show(InfoMessage:new{ text = T("in_reader_open") })
+        return
+    end
+    if lfs.attributes(from, "mode") and lfs.attributes(path(to_rel, to_name), "mode") then
+        UIManager:show(InfoMessage:new{ text = T("local_exists") })
+        return
+    end
+    self:startJobs({ self:moveTask(from_rel, from_name, to_rel, to_name, true) })
+end
+
+--- KOReaders Dateimanager verschiebt und benennt alles ueber FileManager:moveFile (Ausschneiden/Einfuegen,
+--- Umbenennen, Auswahl verschieben). Danach Drive nachziehen.
+function DriveLibrary.installMoveHook()
+    local ok, FileManager = pcall(require, "apps/filemanager/filemanager")
+    if not ok or type(FileManager) ~= "table" or FileManager._gdl_move_hooked then return end
+    FileManager._gdl_move_hooked = true
+    local orig = FileManager.moveFile
+    FileManager.moveFile = function(fm, from, to, ...)
+        local res = orig(fm, from, to, ...)
+        if res and DriveLibrary.instance then
+            local ok_m, err = pcall(DriveLibrary.instance.onLocalMoved, DriveLibrary.instance, from, to)
+            if not ok_m then logger.warn("DriveLibrary: move hook", tostring(err)) end
+        end
+        return res
+    end
 end
 
 -- ── Beim Lesen ───────────────────────────────────────────────────────────────────────────────────
@@ -642,6 +1243,42 @@ function DriveLibrary:addToMainMenu(menu_items)
                         help_text = T("set_sync_sdr_help"),
                         checked_func = function() return settings().sync_sdr == true end,
                         callback = function() settings().sync_sdr = not settings().sync_sdr end,
+                    },
+                    {
+                        text_func = function()
+                            local m = settings().backup_new
+                            return T("set_backup", m == "charging" and T("when_charging") or m == "wifi" and T("when_wifi") or T("off"))
+                        end,
+                        help_text = T("set_backup_help"),
+                        sub_item_table = {
+                            { text = T("off"), radio = true, checked_func = function() return not settings().backup_new end,
+                              callback = function() settings().backup_new = nil end },
+                            { text = T("when_charging"), radio = true, checked_func = function() return settings().backup_new == "charging" end,
+                              callback = function() settings().backup_new = "charging" end },
+                            { text = T("when_wifi"), radio = true, checked_func = function() return settings().backup_new == "wifi" end,
+                              callback = function() settings().backup_new = "wifi" end, separator = true },
+                            { text = T("backup_now"), keep_menu_open = true, callback = function() self:backupNow() end },
+                        },
+                    },
+                    {
+                        text_func = function()
+                            local m = settings().settings_backup
+                            return T("set_settings_backup", m == "daily" and T("daily") or m == "weekly" and T("weekly") or T("off"))
+                        end,
+                        help_text = T("set_settings_backup_help"),
+                        sub_item_table = {
+                            { text = T("off"), radio = true, checked_func = function() return not settings().settings_backup end,
+                              callback = function() settings().settings_backup = nil end },
+                            { text = T("daily"), radio = true, checked_func = function() return settings().settings_backup == "daily" end,
+                              callback = function() settings().settings_backup = "daily" end },
+                            { text = T("weekly"), radio = true, checked_func = function() return settings().settings_backup == "weekly" end,
+                              callback = function() settings().settings_backup = "weekly" end, separator = true },
+                            { text = T("settings_backup_now"), keep_menu_open = true, callback = function() self:settingsBackupNow() end },
+                            { text = T("restore_load"), keep_menu_open = true, callback = function() self:chooseRestore() end },
+                            { text = T("restore_undo"), keep_menu_open = true,
+                              enabled_func = function() return Sdr.isDir(DriveLibrary.beforeRestoreDir()) end,
+                              callback = function() self:undoRestore() end },
+                        },
                     },
                     {
                         text = T("check_login"),

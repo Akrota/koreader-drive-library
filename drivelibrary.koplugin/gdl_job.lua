@@ -53,8 +53,8 @@ end
 
 -- ── Aufgaben: siehe gdl_tasks.lua (laufen im eigenen Prozess gdl_worker.lua) ──────────────────────
 local Tasks = require("gdl_tasks")
-Job.runOffload, Job.runDownload, Job.restoreSdr, Job.runNext, Job.runSyncSdr =
-    Tasks.runOffload, Tasks.runDownload, Tasks.restoreSdr, Tasks.runNext, Tasks.runSyncSdr
+Job.runOffload, Job.runDownload, Job.restoreSdr, Job.runNext, Job.runSyncSdr, Job.runRemoteMove, Job.runSettingsBackup =
+    Tasks.runOffload, Tasks.runDownload, Tasks.restoreSdr, Tasks.runNext, Tasks.runSyncSdr, Tasks.runRemoteMove, Tasks.runSettingsBackup
 
 local function write_progress(stage, done, total)
     local f = io.open(PROGRESS_FILE .. ".new", "w")
@@ -132,6 +132,9 @@ local function read_result()
 end
 
 local function task_name(task)
+    if task.kind == "settingsbackup" then return T("settings_backup_name") end
+    if task.kind == "settingsrestore" then return T("restore_name") end
+    if task.kind == "remotemove" then return task.from_name end
     return task.name
 end
 
@@ -162,6 +165,27 @@ local function record(task, result)
             end
         elseif task.kind == "syncsdr" then
             if result.synced then r.synced = (r.synced or 0) + 1 end
+        elseif task.kind == "backup" then
+            r.backed_up = (r.backed_up or 0) + 1
+            if result.uploaded then r.backup_uploaded = (r.backup_uploaded or 0) + 1 end
+            if Job.on_backed_up then pcall(Job.on_backed_up, task, result) end
+        elseif task.kind == "remotemove" then
+            local ok_local, why = true, nil
+            if Job.on_remote_moved then
+                local ok_c, a, b = pcall(Job.on_remote_moved, task, result)
+                if ok_c then ok_local, why = a ~= false, b else ok_local, why = false, tostring(a) end
+            end
+            if ok_local then
+                if result.moved then r.moved = (r.moved or 0) + 1 end
+            else
+                r.fail[#r.fail + 1] = task_name(task) .. ": " .. Job.errorText(why or "local_move")
+            end
+        elseif task.kind == "settingsbackup" then
+            r.settings_backed = true
+            if Job.on_settings_backed then pcall(Job.on_settings_backed, task, result) end
+        elseif task.kind == "settingsrestore" then
+            r.restored = task
+            if Job.on_settings_restored then pcall(Job.on_settings_restored, task, result) end
         else
             r.downloaded = r.downloaded + 1
             r.last_download = task
@@ -171,6 +195,9 @@ local function record(task, result)
     else
         r.fail[#r.fail + 1] = task_name(task) .. ": " .. Job.errorText(result.err)
         if task.kind == "next" and Job.on_next_failed then pcall(Job.on_next_failed, task) end
+        if task.kind == "remotemove" and Job.on_remote_move_failed then pcall(Job.on_remote_move_failed, task, result) end
+        -- Anderer Stand gleichen Namens schon in Drive: nicht ueberschreiben und nicht bei jedem Laden neu versuchen
+        if task.kind == "backup" and result.err == "differs" and Job.on_backed_up then pcall(Job.on_backed_up, task, result) end
     end
 end
 
@@ -245,7 +272,7 @@ function Job.isRunning()
 end
 
 local function task_key(task)
-    return task.kind .. ":" .. (task.file or task.dest)
+    return task.kind .. ":" .. tostring(task.file or task.dest or task.key or task.stage)
 end
 
 --- Auftraege starten. Laeuft schon etwas, kommen sie hinten an die Warteschlange.
@@ -295,6 +322,9 @@ end
 function Job.statusText()
     if not Job.isRunning() then return T("status_idle") end
     local p = Job.progress
+    if Job.child and Job.child.task.kind == "settingsbackup" then return T("status_settings", Job.index, Job.total) end
+    if Job.child and Job.child.task.kind == "settingsrestore" then return T("status_restore") end
+    if Job.child and Job.child.task.kind == "remotemove" then return T("status_move", Job.index, Job.total) end
     if p and p.total and p.total > 0 then
         local pct = math.floor(p.done * 100 / p.total)
         local key = p.stage == "up" and "status_up" or p.stage == "check" and "status_check" or "status_down"

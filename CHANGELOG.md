@@ -2,6 +2,11 @@
 
 *Deutsche Fassung weiter unten.*
 
+## 0.6.0 (pre-release)
+- **Back up new books to Drive without deleting them** (setting: off / while charging / on Wi-Fi, off by default). Books that are not in Drive yet are uploaded quietly in the background, with their `.sdr` folder. They stay on the device. If Drive already has a different file with the same name, nothing is overwritten.
+- **Back up settings** (off / daily / weekly, only while charging): KOReader's settings, reading statistics, history, gestures, collections and more go to `KOReader Library/.KOReader-Backup/<date>/`. The last 5 stay, older ones go to the Drive trash. Wi-Fi passwords, API keys and sign-in data are never included.
+- **Restore settings from Drive:** in the settings backup menu, "Restore a backup from Drive …" lists the saved backups. Pick one, and the plugin downloads it and restarts KOReader. The files are put in place only after KOReader has saved everything on exit, so nothing gets overwritten again. Your current settings are set aside on the device first, and "Go back to the settings before the restore" brings them back. Only the backed-up files are restored (never Wi-Fi passwords, API keys or the Drive sign-in), and the plugin's own settings stay as they are.
+- **Rename and move, device and Drive stay the same.** In the cloud view long-press a book or folder → "Rename" or "Move …". Drive changes first, then the device (with reading progress). The other way round works too: rename or move something in KOReader's file manager and Drive follows, later if there is no Wi-Fi.
 ## 0.5.4
 - If no KOReader home folder is set, the plugin now uses the device's default folder (as KOReader does) instead of a Kobo-only path.
 - README: easier setup guide, and a note on which folder is used as the local library.
@@ -25,6 +30,12 @@
 ---
 
 # Deutsch
+
+## 0.6.0 (Vorabversion)
+- **Neue Bücher in Drive sichern, ohne sie zu löschen** (Einstellung: aus / beim Laden / bei WLAN, ab Werk aus). Bücher, die noch nicht in Drive liegen, werden still im Hintergrund hochgeladen, samt `.sdr`-Ordner. Sie bleiben auf dem Gerät. Liegt in Drive schon eine andere Datei mit demselben Namen, wird nichts überschrieben.
+- **Einstellungen sichern** (aus / täglich / wöchentlich, nur am Ladekabel): KOReaders Einstellungen, Lesestatistik, Verlauf, Gesten, Sammlungen und mehr kommen nach `KOReader Library/.KOReader-Backup/<Datum>/`. Die letzten 5 bleiben, ältere kommen in den Drive-Papierkorb. WLAN-Passwörter, API-Schlüssel und Zugangsdaten sind nie dabei.
+- **Einstellungen aus Drive zurückspielen:** Im Menü der Einstellungs-Sicherung zeigt „Gesicherten Stand aus Drive laden …“ die gesicherten Stände. Einen wählen, das Plugin lädt ihn herunter und startet KOReader neu. Eingesetzt werden die Dateien erst, nachdem KOReader beim Beenden alles gespeichert hat, so wird nichts gleich wieder überschrieben. Der jetzige Stand wird vorher auf dem Gerät beiseitegelegt, „Stand vor dem Zurückspielen wiederherstellen“ holt ihn zurück. Zurückgespielt werden nur die gesicherten Dateien (nie WLAN-Passwörter, API-Schlüssel oder die Drive-Anmeldung), die Einstellungen des Plugins selbst bleiben, wie sie sind.
+- **Umbenennen und Verschieben, Gerät und Drive bleiben gleich.** In der Cloud-Ansicht lang auf ein Buch oder einen Ordner drücken → „Umbenennen“ oder „Verschieben …“. Erst ändert sich Drive, dann das Gerät (mit Lesestand). Umgekehrt geht es auch: Im Dateimanager von KOReader etwas umbenennen oder verschieben, Drive macht es nach, ohne WLAN später.
 
 ## 0.5.4
 - Ist in KOReader kein Home-Ordner eingestellt, nimmt das Plugin jetzt den Standardordner des Geräts (wie KOReader) statt eines Pfads, den es nur auf dem Kobo gibt.

@@ -70,7 +70,8 @@ class H(BaseHTTPRequestHandler):
             if "expire" in qs: state["tok"] += 1
             return self.send(200, {"ok": True})
         if u.path == "/__state":
-            return self.send(200, {k: state[k] for k in ("uploads", "token_calls", "page_requests")})
+            return self.send(200, dict({k: state[k] for k in ("uploads", "token_calls", "page_requests")}, patches=state.get("patches", 0),
+                                         trashed=sum(1 for f in state["files"].values() if f.get("trashed"))))
         if not self.authed(): return
         m = re.match(r"^/drive/v3/files/([^/]+)$", u.path)
         if m and qs.get("alt") == ["media"]:
@@ -92,7 +93,7 @@ class H(BaseHTTPRequestHandler):
             parent = re.search(r"'((?:[^'\\]|\\.)*)' in parents", q)
             name = re.search(r"name = '((?:[^'\\]|\\.)*)'", q)
             items = [f for f in state["files"].values()
-                     if f["parent"] == (parent.group(1) if parent else None)
+                     if f["parent"] == (parent.group(1) if parent else None) and not f.get("trashed")
                      and (not name or f["name"] == unq(name.group(1)))]
             start = int(qs.get("pageToken", ["0"])[0])
             state["page_requests"] += 1
@@ -130,6 +131,21 @@ class H(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         if not self.authed():
             self.body(); return
+        mm = re.match(r"^/drive/v3/files/([^/]+)$", u.path)
+        if mm:  # Metadaten: umbenennen, verschieben, in den Papierkorb
+            f = state["files"].get(urllib.parse.unquote(mm.group(1)))
+            raw = self.body()
+            if not f: return self.send(404, {"error": {"code": 404}})
+            qs = urllib.parse.parse_qs(u.query)
+            meta = json.loads(raw) if raw else {}
+            if "addParents" in qs:
+                if qs.get("removeParents", [None])[0] != f["parent"]:
+                    return self.send(400, {"error": {"code": 400}})
+                f["parent"] = qs["addParents"][0]
+            if "name" in meta: f["name"] = meta["name"]
+            if meta.get("trashed"): f["trashed"] = True
+            state["patches"] = state.get("patches", 0) + 1
+            return self.send(200, entry(f))
         m = re.match(r"^/upload/drive/v3/files/([^/]+)$", u.path)
         if not m or urllib.parse.unquote(m.group(1)) not in state["files"]:
             self.body(); return self.send(404, {})
