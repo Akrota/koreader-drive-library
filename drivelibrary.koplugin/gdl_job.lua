@@ -75,7 +75,6 @@ end
 
 local PLUGIN_DIR = (debug.getinfo(1, "S").source:match("^@(.*)/[^/]+$")) or "plugins/drivelibrary.koplugin"
 local TASK_FILE = WORK_DIR .. "/task.json"
-local RESULT_FILE = WORK_DIR .. "/result.json"
 
 local function my_pid()
     local f = io.open("/proc/self/stat", "r")
@@ -95,11 +94,30 @@ end
 
 local function sh_quote(s) return "'" .. tostring(s):gsub("'", [['\'']]) .. "'" end
 
+-- Jeder Auftrag hat seine eigene Ergebnisdatei. So kann das Ergebnis eines uebrig gebliebenen Prozesses
+-- (z. B. nach einem Absturz) nie fuer einen anderen Auftrag gehalten werden.
+local start_count = 0
+local function new_result_file()
+    start_count = start_count + 1
+    return string.format("%s/result-%d-%s-%d.json", WORK_DIR, os.time(), my_pid() or "0", start_count)
+end
+
+local function clean_results()
+    local lfs = require("libs/libkoreader-lfs")
+    if lfs.attributes(WORK_DIR, "mode") ~= "directory" then return end
+    local old = {}
+    for e in lfs.dir(WORK_DIR) do
+        if e:match("^result.*%.json$") or e:match("^result.*%.tmp$") then old[#old + 1] = e end
+    end
+    for _, e in ipairs(old) do os.remove(WORK_DIR .. "/" .. e) end
+end
+
 --- Auftrag als eigenen kleinen Prozess starten (nicht als Abzweig von KOReader, siehe gdl_tasks.lua)
 local function start_child(task)
     os.remove(PROGRESS_FILE)
-    os.remove(RESULT_FILE)
+    clean_results()
     require("util").makePath(WORK_DIR)
+    local result_file = new_result_file()
     local Api = require("gdl_api")
     task.api = { token_url = Api.token_url, api_url = Api.api_url, upload_url = Api.upload_url,
         chunk_size = Api.chunk_size, retry_wait = Api.retry_wait, ca_file = Api.ca_file }
@@ -109,7 +127,7 @@ local function start_child(task)
     f:close()
     local cmd = string.format("./luajit %s %s %s %s %s %s >/dev/null 2>&1 & echo $!",
         sh_quote(PLUGIN_DIR .. "/gdl_worker.lua"), sh_quote(PLUGIN_DIR), sh_quote(TASK_FILE),
-        sh_quote(RESULT_FILE), sh_quote(PROGRESS_FILE), sh_quote(my_pid() or ""))
+        sh_quote(result_file), sh_quote(PROGRESS_FILE), sh_quote(my_pid() or ""))
     local h, perr = io.popen(cmd, "r")
     local pid = h and h:read("*l")
     if h then h:close() end
@@ -117,13 +135,13 @@ local function start_child(task)
         logger.warn("DriveLibrary: worker start failed", h and ("output=" .. tostring(pid)) or ("popen: " .. tostring(perr)))
         return false
     end
-    Job.child = { pid = pid, task = task, started = os.time() }
+    Job.child = { pid = pid, task = task, started = os.time(), result_file = result_file }
     Job.progress = nil
     return true
 end
 
-local function read_result()
-    local f = io.open(RESULT_FILE, "r")
+local function read_result(child)
+    local f = io.open(child.result_file, "r")
     if not f then return nil end
     local raw = f:read("*a")
     f:close()
@@ -245,9 +263,9 @@ poll = function()
     local child = Job.child
     if not child then return end
     read_progress()
-    local result = read_result()
+    local result = read_result(child)
     if not result and not alive(child.pid) then
-        result = read_result() -- koennte gerade fertig geworden sein
+        result = read_result(child) -- koennte gerade fertig geworden sein
         if not result then
             logger.warn("DriveLibrary: job ended without result", task_name(child.task))
             if child.task.dest then os.remove(child.task.dest .. ".part") end
@@ -255,7 +273,7 @@ poll = function()
         end
     end
     if result then
-        os.remove(RESULT_FILE)
+        os.remove(child.result_file)
         Job.child = nil
         record(child.task, result)
         next_task()
@@ -307,12 +325,36 @@ function Job.add(tasks)
     return true
 end
 
+--- KOReader beendet sich (auch fuer die USB-Verbindung zum PC): den Hintergrund-Prozess sofort beenden und
+-- warten, bis er weg ist. Sonst gilt der Speicher als belegt und die Verbindung klappt nicht.
+-- Es geht nichts verloren: geloescht wird nur nach bestaetigtem Ergebnis, Sicherungen holt der naechste Lauf nach.
+function Job.shutdown()
+    local child = Job.child
+    if Job.poll_task then UIManager:unschedule(Job.poll_task) end
+    Job.poll_task, Job.child, Job.queue = nil, nil, {}
+    if not child then return end
+    local usleep = require("ffi/util").usleep
+    for _, sig in ipairs({ "-TERM", "-KILL" }) do
+        if alive(child.pid) then
+            os.execute("kill " .. sig .. " " .. child.pid .. " 2>/dev/null")
+            for _ = 1, 20 do
+                if not alive(child.pid) then break end
+                usleep(50000)
+            end
+        end
+    end
+    logger.info("DriveLibrary: background job stopped on exit", alive(child.pid) and "(still running!)" or "")
+    os.remove(child.result_file)
+    os.remove(PROGRESS_FILE)
+    if child.task.dest then os.remove(child.task.dest .. ".part") end
+end
+
 function Job.cancel()
     if not Job.isRunning() then return end
     local child = Job.child
     if child then
         os.execute("kill " .. child.pid .. " 2>/dev/null")
-        os.remove(RESULT_FILE)
+        os.remove(child.result_file)
         if child.task.dest then os.remove(child.task.dest .. ".part") end
     end
     Job.results.cancelled = true

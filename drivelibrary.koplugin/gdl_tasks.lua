@@ -189,8 +189,23 @@ function Job.runSettingsBackup(task)
     if not root then return { err = rerr } end
     local base, berr = Api.ensureFolder(root, task.backup_folder, true)
     if not base then return { err = berr } end
-    local ok, uerr = Api.uploadDir(task.stage, base, task.date)
+    -- Erst unter vorlaeufigem Namen: ein abgebrochener Stand taucht so nie beim Zurueckspielen auf
+    local part = task.date .. ".part"
+    local ok, uerr = Api.uploadDir(task.stage, base, part)
     if not ok then return { err = uerr } end
+    local before, lerr = Api.list(base)
+    if not before then return { err = lerr } end
+    local fresh
+    for _, f in ipairs(before) do
+        if f.mimeType == Api.FOLDER_MIME and f.name == part then fresh = fresh or f end
+    end
+    if not fresh then return { err = "not_found" } end
+    local renamed, nerr = Api.moveItem(fresh.id, base, base, task.date)
+    if not renamed then return { err = nerr } end
+    for _, f in ipairs(before) do -- frueherer Stand vom selben Tag, abgebrochene Staende
+        if f.mimeType == Api.FOLDER_MIME and f.id ~= fresh.id
+            and (f.name == task.date or f.name:match("^%d%d%d%d%-%d%d%-%d%d%.part$")) then Api.trash(f.id) end
+    end
     local list = Api.list(base) or {}
     local dated = {}
     for _, f in ipairs(list) do

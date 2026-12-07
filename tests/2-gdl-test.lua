@@ -630,7 +630,7 @@ steps = {
         local dated = Api.list(base.id) or {}
         local has_today = false
         for _, x in ipairs(dated) do if x.name == os.date("%Y-%m-%d") then has_today = true end end
-        check("Einstellungen: nur 5 Staende, aeltere im Papierkorb", #dated == 5 and has_today and server_state().trashed == 2, #dated .. "/" .. server_state().trashed)
+        check("Einstellungen: nur 5 Staende, aeltere im Papierkorb", #dated == 5 and has_today and server_state().trashed == 3, #dated .. "/" .. server_state().trashed)
         local s = G_reader_settings:readSetting("drivelibrary")
         s.backup_new, s.settings_backup = nil, nil
         getmetatable(plugin).force_charging = nil
@@ -776,7 +776,7 @@ steps = {
         local D = "/work/gdltest/data"
         os.execute("rm -rf " .. D .. " && mkdir -p " .. D .. "/patches " .. D .. "/settings")
         write(D .. "/settings.reader.lua", 'return { ["drivelibrary"] = { ["alt"] = true }, ["nur_lokal"] = "ja" }')
-        write(D .. "/history.lua", "lokal")
+        write(D .. "/history.lua", "return { 'lokal' }")
         write(D .. "/patches/lokal.lua", "-- lokal")
         write(D .. "/settings/network.lua", "geheim")
         os.execute("rm -rf /work/gdltest/stage1 && cp -r '" .. stage .. "' /work/gdltest/stage1")
@@ -788,14 +788,14 @@ steps = {
         check("Einsetzen: Patches-Ordner wie im Stand", exists(D .. "/patches/2-gdl-start.lua") and not exists(D .. "/patches/lokal.lua"))
         check("Einsetzen: fremde Datei nicht eingesetzt", not exists(D .. "/network.lua") and read(D .. "/settings/network.lua") == "geheim")
         local before = D .. "/drivelibrary/before-restore"
-        check("Einsetzen: alter Stand beiseitegelegt", read(before .. "/history.lua") == "lokal" and exists(before .. "/patches/lokal.lua")
+        check("Einsetzen: alter Stand beiseitegelegt", read(before .. "/history.lua") == "return { 'lokal' }" and exists(before .. "/patches/lokal.lua")
             and not exists(before .. "/settings/network.lua"))
         check("Einsetzen: Zwischenordner weg", not exists("/work/gdltest/stage1"))
         -- Zurueck zum Stand davor
         os.execute("rm -rf /work/gdltest/stage2 && cp -r '" .. before .. "' /work/gdltest/stage2")
         DL.applyRestore("/work/gdltest/stage2", D, { mein = "stand" })
         local s2 = dofile(D .. "/settings.reader.lua")
-        check("Rueckgaengig: alter Stand wieder da", read(D .. "/history.lua") == "lokal" and exists(D .. "/patches/lokal.lua")
+        check("Rueckgaengig: alter Stand wieder da", read(D .. "/history.lua") == "return { 'lokal' }" and exists(D .. "/patches/lokal.lua")
             and s2.nur_lokal == "ja" and s2.drivelibrary.mein == "stand")
         -- Echter Ablauf beim Beenden: Stand vormerken, eingesetzt wird erst nach Device:exit (prueft test_gdl.sh)
         local D2 = "/work/gdltest/data2"
@@ -804,6 +804,128 @@ steps = {
         DL.restore_data_dir = D2
         check("Beenden: Stand vorgemerkt", DL.armRestore(stage) == true and DL.pending_restore == stage)
         check("Beenden: noch nichts eingesetzt", read(D2 .. "/history.lua") == "vor dem Beenden")
+    end,
+    -- 0.6.0-beta.2: Anmeldedaten, USB, WLAN
+    function()
+        local Secrets = require("gdl_secrets")
+        local DL = getmetatable(plugin)
+        local S, D = "/work/gdltest/sec_stage", "/work/gdltest/sec_dev"
+        os.execute("rm -rf " .. S .. " " .. D)
+        write(S .. "/settings.reader.lua", [[return { ["font"] = "Noto", ["show_password"] = true, ["book_author"] = "x",
+            ["readest_sync"] = { ["access_token"] = "GEHEIM1", ["user_email"] = "GEHEIM2", ["auto"] = true },
+            ["kosync"] = { ["username"] = "GEHEIM3", ["userkey"] = "GEHEIM4" }, ["proxy"] = "http://u:GEHEIM5@host/",
+            ["servers"] = { { ["url"] = "a", ["password"] = "GEHEIM6" }, { ["url"] = "b" } } }]])
+        write(S .. "/settings/ZenOS/hardcover_token.txt", "GEHEIM7")
+        write(S .. "/settings/ZenOS/config.lua", 'return { ["theme"] = 1 }')
+        write(S .. "/settings/ZenOS/config.lua.old", 'return { ["token"] = "GEHEIM8" }')
+        write(S .. "/settings/ZenOS/kaputt.lua", "return { GEHEIM9")
+        write(S .. "/settings/lookup_history.lua", 'Entry{ ["word"] = "Haus" }' .. "\n" .. 'Entry{ ["word"] = "Baum" }' .. "\n")
+        write(S .. "/patches/2-x.lua", 'error("Patch darf nie laufen")')
+        write(S .. "/patches/2-key.lua", 'local k = "AIzaGEHEIM10"')
+        local ok = Secrets.cleanDir(S)
+        local leak = io.popen("grep -rl GEHEIM " .. S):read("*a")
+        check("Anmeldedaten: nichts Geheimes im Stand", ok and leak == "", leak)
+        local t = dofile(S .. "/settings.reader.lua")
+        check("Anmeldedaten: alles andere bleibt", t.font == "Noto" and t.show_password == true and t.book_author == "x"
+            and t.readest_sync.auto == true and t.servers[1].url == "a" and t.servers[2].url == "b")
+        check("Anmeldedaten: Verlauf und Patch bleiben", exists(S .. "/settings/lookup_history.lua") and exists(S .. "/patches/2-x.lua")
+            and exists(S .. "/settings/ZenOS/config.lua"))
+        -- Zurueckspielen: alter Stand mit fremden Anmeldungen, die vom Geraet bleiben
+        write(S .. "/settings.reader.lua", 'return { ["font"] = "Alt", ["readest_sync"] = { ["access_token"] = "ALT", ["auto"] = false } }')
+        write(S .. "/settings/ZenOS/hardcover_token.txt", "ALT")
+        write(D .. "/settings.reader.lua", [[return { ["font"] = "Neu", ["readest_sync"] = { ["access_token"] = "JETZT", ["auto"] = true },
+            ["kosync"] = { ["username"] = "ich", ["userkey"] = "k", ["mode"] = 2 } }]])
+        write(D .. "/settings/ZenOS/hardcover_token.txt", "JETZT")
+        write(D .. "/settings/ZenOS/nurlokal.lua", 'return { ["a"] = 1 }')
+        check("Anmeldungen: einsetzen ohne Fehler", DL.applyRestore(S, D) == true)
+        local r = dofile(D .. "/settings.reader.lua")
+        check("Anmeldungen: die vom Geraet bleiben", r.font == "Alt" and r.readest_sync.access_token == "JETZT" and r.readest_sync.auto == false
+            and r.kosync and r.kosync.userkey == "k" and r.kosync.mode == 2)
+        check("Anmeldungen: Schluesseldatei vom Geraet bleibt", read(D .. "/settings/ZenOS/hardcover_token.txt") == "JETZT"
+            and not exists(D .. "/settings/ZenOS/nurlokal.lua"))
+        -- Der echte Weg: Geheimnis in KOReaders Einstellungen kommt nicht in den Zwischenordner
+        G_reader_settings:saveSetting("gdl_probe", { access_token = "GEHEIM11", x = 1 })
+        local task = plugin:settingsBackupTask()
+        check("Sicherung: ohne Anmeldedaten", task and io.popen("grep -rl GEHEIM11 " .. task.stage):read("*a") == ""
+            and dofile(task.stage .. "/settings.reader.lua").gdl_probe.x == 1)
+        check("Geraet: Anmeldung unveraendert", G_reader_settings:readSetting("gdl_probe").access_token == "GEHEIM11")
+        G_reader_settings:delSetting("gdl_probe")
+        Sdr.remove(task.stage)
+
+        -- USB-Frage offen: nichts Neues anfangen, danach schon
+        local ConfirmBox = require("ui/widget/confirmbox")
+        local MS = require("ui/elements/mass_storage")
+        local s = G_reader_settings:readSetting("drivelibrary")
+        s.settings_backup, s.settings_backup_last = "daily", nil
+        DL.force_charging, DL.force_online = true, true
+        MS.usbms_widget = ConfirmBox:new{ text = "USB?" }
+        UIManager:show(MS.usbms_widget)
+        DL.autoRun(true)
+        check("USB-Frage offen: kein Auftrag", not Job.isRunning() and not exists(DL.backupStage()))
+        MS:dismiss()
+        UIManager:unschedule(DL.usb_retry)
+        -- WLAN von Hand aus: nicht einschalten, nichts vorbereiten
+        local NetworkMgr = require("ui/network/manager")
+        local orig_enable, orig_connected, enabled = NetworkMgr.enableWifi, NetworkMgr.isConnected, 0
+        NetworkMgr.enableWifi = function() enabled = enabled + 1 end
+        NetworkMgr.isConnected = function() return false end
+        DL.force_online = nil
+        local was_on = G_reader_settings:readSetting("wifi_was_on")
+        G_reader_settings:makeFalse("wifi_was_on")
+        DL.autoRun(true)
+        check("WLAN von Hand aus: bleibt aus", enabled == 0 and not exists(DL.backupStage()))
+        G_reader_settings:makeTrue("wifi_was_on")
+        DL.autoRun(true)
+        check("WLAN nicht von Hand aus: beim Laden eingeschaltet", enabled == 1)
+        G_reader_settings:saveSetting("wifi_was_on", was_on)
+        NetworkMgr.enableWifi, NetworkMgr.isConnected = orig_enable, orig_connected
+        DL.force_online = true
+        -- Laufende Sicherung, dann beendet sich KOReader: Prozess sofort weg, Sicherung bleibt offen
+        mode("slow=5")
+        DL.autoRun(true)
+        local child = Job.child
+        os.execute("sleep 2")
+        local function runs(pid) return os.execute("kill -0 " .. pid .. " 2>/dev/null") == 0 end
+        check("Beenden: Prozess laeuft vorher", child and runs(child.pid))
+        Job.shutdown()
+        check("Beenden: Prozess ist weg", child and not runs(child.pid))
+        check("Beenden: Sicherung gilt nicht als erledigt", s.settings_backup_last == nil)
+        Job.results = nil
+        -- KOReader abgestuerzt (Elternprozess weg): der Prozess hoert von selbst auf und meldet kein Ergebnis
+        mode("slow=0")
+        local W = DataStorage:getDataDir() .. "/cache/drivelibrary"
+        os.execute("rm -f " .. W .. "/waise.json; ./luajit '" .. DataStorage:getDataDir() .. "/plugins/drivelibrary.koplugin/gdl_worker.lua' '"
+            .. DataStorage:getDataDir() .. "/plugins/drivelibrary.koplugin' " .. W .. "/task.json " .. W .. "/waise.json " .. W .. "/waise.txt 999999 >/dev/null 2>&1")
+        check("Absturz: verwaister Prozess meldet nichts", not exists(W .. "/waise.json"))
+        local root = Api.ensureFolder("root", "KOReader Library")
+        local base = Api.findChild(root, ".KOReader-Backup")
+        last_result = nil
+        DL.autoRun(true) -- wird nachgeholt
+        check("Danach: Sicherung nachgeholt", Job.isRunning() and base ~= nil)
+    end,
+    function()
+        local DL = getmetatable(plugin)
+        local s = G_reader_settings:readSetting("drivelibrary")
+        check("Danach: ohne Fehler gesichert", last_result and last_result.settings_backed and #last_result.fail == 0 and s.settings_backup_last ~= nil,
+            last_result and last_result.fail[1])
+        local base = Api.findChild(Api.ensureFolder("root", "KOReader Library"), ".KOReader-Backup")
+        local part, today = 0, 0
+        for _, x in ipairs(Api.list(base.id) or {}) do
+            if x.name:match("%.part$") then part = part + 1 end
+            if x.name == os.date("%Y-%m-%d") then today = today + 1 end
+        end
+        check("Drive: kein halber Stand, einer von heute", part == 0 and today == 1, part .. "/" .. today)
+        s.settings_backup, DL.force_charging = nil, nil
+        -- Zum Schluss noch ein langsamer Auftrag: beim echten Beenden darf nichts uebrig bleiben (prueft test_gdl.sh)
+        mode("slow=20")
+        write(LIB .. "/usb/Langsam.epub", string.rep("x", 700000))
+        local parts, name = plugin:relParts(LIB .. "/usb/Langsam.epub")
+        Job.add({ plugin:offloadTask(LIB .. "/usb/Langsam.epub", parts, name) })
+        os.execute("sleep 2")
+        write("/work/gdltest/worker.pid", Job.child and Job.child.pid or "keiner")
+        log(string.format("ERGEBNIS: %d bestanden, %d fehlgeschlagen", passed, failed))
+        f:close()
+        UIManager:quit()
     end,
 }
 

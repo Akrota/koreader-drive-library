@@ -4,6 +4,7 @@
 local Api = require("gdl_api")
 local DataStorage = require("datastorage")
 local Sdr = require("gdl_sdr")
+local Secrets = require("gdl_secrets")
 local Browser = require("gdl_browser")
 local ConfirmBox = require("ui/widget/confirmbox")
 local Dispatcher = require("dispatcher")
@@ -83,6 +84,7 @@ end
 function DriveLibrary:init()
     DriveLibrary.instance = self
     DriveLibrary.installMoveHook()
+    DriveLibrary.installExitHook()
     DriveLibrary.placeInToolsMenu()
     self.ui.menu:registerToMainMenu(self)
     self:onDispatcherRegisterActions()
@@ -110,6 +112,8 @@ function DriveLibrary:init()
     if not DriveLibrary.pending_restore and not Job.isRunning() and Sdr.isDir(DriveLibrary.restoreStage()) then
         Sdr.remove(DriveLibrary.restoreStage())
     end
+    -- Ebenso eine liegen gebliebene Kopie der Einstellungen (Sicherung wurde unterbrochen)
+    if not Job.isRunning() and Sdr.isDir(DriveLibrary.backupStage()) then Sdr.remove(DriveLibrary.backupStage()) end
     -- Kurz nach dem Start einmal pruefen, ob gesichert werden soll (nur im Dateimanager, nur einmal)
     if self.ui.file_chooser and not DriveLibrary.startup_checked then
         DriveLibrary.startup_checked = true
@@ -461,6 +465,19 @@ local function with_wifi(fn)
 end
 DriveLibrary.with_wifi = with_wifi
 
+--- Hat der Nutzer das WLAN von Hand ausgeschaltet? (KOReader merkt sich das; automatisches Abschalten zaehlt nicht)
+-- Dann schaltet das Sichern es nicht wieder ein.
+local function wifi_off_by_user()
+    return not G_reader_settings:isTrue("wifi_was_on")
+end
+
+--- Ist gerade KOReaders Frage "Speicher ueber USB freigeben?" offen?
+local function usb_question_open()
+    local ms = package.loaded["ui/elements/mass_storage"]
+    local widget = type(ms) == "table" and ms.usbms_widget
+    return widget and UIManager:isWidgetShown(widget) and true or false
+end
+
 local function book_exts()
     local list = {}
     for e in pairs(BOOK_EXT) do list[#list + 1] = e end
@@ -473,8 +490,10 @@ DriveLibrary.AUTO_GAP = 600         -- hoechstens alle 10 Minuten von selbst pru
 DriveLibrary.BACKUP_BATCH = 20      -- Buecher pro Lauf; danach geht es im naechsten Lauf weiter
 DriveLibrary.SETTINGS_KEEP = 5      -- so viele Einstellungs-Staende bleiben in Drive
 DriveLibrary.BACKUP_FOLDER = ".KOReader-Backup"
+DriveLibrary.USB_WAIT = 30          -- USB-Frage offen: so viele Sekunden spaeter noch einmal pruefen
 -- Nur diese Dateien und Ordner (keine Passwoerter oder Schluessel: network.lua, story_recall_keys.lua,
--- Zugangsdaten der Drive-Bibliothek, Cloud- und Wallabag-Konten bleiben auf dem Geraet)
+-- Zugangsdaten der Drive-Bibliothek, Cloud- und Wallabag-Konten bleiben auf dem Geraet). Anmeldungen, die
+-- andere Plugins in diesen Dateien ablegen, entfernt gdl_secrets.lua vor dem Hochladen.
 DriveLibrary.SETTINGS_FILES = {
     "settings.reader.lua", "history.lua", "defaults.custom.lua",
     "settings/statistics.sqlite3", "settings/vocabulary_builder.sqlite3", "settings/story_recall_series.lua",
@@ -572,13 +591,22 @@ local function copy_settings(src_dir, dst_dir)
 end
 DriveLibrary.copySettings = copy_settings
 
---- Einstellungen in einen eigenen Ordner kopieren (fester Stand fuers Hochladen)
+function DriveLibrary.backupStage() return DataStorage:getDataDir() .. "/cache/drivelibrary/settings-backup" end
+
+--- Einstellungen in einen eigenen Ordner kopieren (fester Stand fuers Hochladen), ohne Anmeldedaten
 function DriveLibrary:settingsBackupTask()
     local data = DataStorage:getDataDir()
-    local stage = data .. "/cache/drivelibrary/settings-backup"
+    local stage = DriveLibrary.backupStage()
     pcall(function() G_reader_settings:flush() end)
     if Sdr.isDir(stage) then Sdr.remove(stage) end
     local n = copy_settings(data, stage)
+    local ok, clean, removed = pcall(Secrets.cleanDir, stage)
+    if not ok or not clean then
+        logger.warn("DriveLibrary: settings backup skipped, could not remove sign-in data")
+        n = nil
+    else
+        logger.info("DriveLibrary: sign-in data left out of the settings backup:", #removed)
+    end
     if not n or n == 0 then
         Sdr.remove(stage)
         return nil
@@ -602,9 +630,19 @@ function DriveLibrary.autoRun(force)
     local self = DriveLibrary.instance
     if not self or Job.isRunning() or not Api.credentials() then return end
     if not force and os.time() - (DriveLibrary.last_auto or 0) < DriveLibrary.AUTO_GAP then return end
-    DriveLibrary.last_auto = os.time()
+    -- Gleich geht es vielleicht zum PC: nichts Neues anfangen, spaeter noch einmal schauen
+    if usb_question_open() then
+        DriveLibrary.usb_retry = DriveLibrary.usb_retry or function() DriveLibrary.autoRun(DriveLibrary.usb_retry_force) end
+        DriveLibrary.usb_retry_force = force
+        UIManager:unschedule(DriveLibrary.usb_retry)
+        UIManager:scheduleIn(DriveLibrary.USB_WAIT, DriveLibrary.usb_retry)
+        return
+    end
     local s = settings()
     local charging, net = is_charging(), online()
+    -- WLAN nur am Ladekabel selbst einschalten, und nie, wenn es von Hand ausgeschaltet wurde
+    if not net and (not charging or wifi_off_by_user()) then return end
+    DriveLibrary.last_auto = os.time()
     local tasks = {}
     for _, m in ipairs(s.pending_moves or {}) do tasks[#tasks + 1] = m end
     if (s.backup_new == "charging" and charging) or (s.backup_new == "wifi" and net) then
@@ -616,8 +654,6 @@ function DriveLibrary.autoRun(force)
         if task then tasks[#tasks + 1] = task end
     end
     if #tasks == 0 then return end
-    -- "bei WLAN": WLAN nicht selbst einschalten; beim Laden schon (ausser im Flugmodus)
-    if not net and not charging then return end
     with_wifi(function() Job.add(tasks) end)
 end
 
@@ -746,25 +782,31 @@ local function count_allowed(dir, prefix, n)
     return n
 end
 
+--- Beim Beenden von KOReader (auch fuer die USB-Verbindung): erst den Hintergrund-Prozess beenden, dann
+--- KOReader speichern lassen, dann einen vorgemerkten Stand einsetzen.
+function DriveLibrary.installExitHook()
+    local Device = require("device")
+    if Device._gdl_exit_hooked then return end
+    Device._gdl_exit_hooked = true
+    local orig = Device.exit
+    Device.exit = function(dev, ...)
+        local ok_j, jerr = pcall(Job.shutdown)
+        if not ok_j then logger.err("DriveLibrary: shutdown failed", tostring(jerr)) end
+        local own = G_reader_settings and G_reader_settings:readSetting(SETTINGS_KEY)
+        orig(dev, ...)
+        local pending = DriveLibrary.pending_restore
+        if pending then
+            DriveLibrary.pending_restore = nil
+            local ok, err = pcall(DriveLibrary.applyRestore, pending, DriveLibrary.restore_data_dir, own) -- data_dir nur in Tests gesetzt
+            if not ok then logger.err("DriveLibrary: restore failed", tostring(err)) end
+        end
+    end
+end
+
 --- Den Stand in stage beim naechsten Beenden einsetzen. @return true oder nil, Fehlerschluessel
 function DriveLibrary.armRestore(stage)
     if not Sdr.isDir(stage) or count_allowed(stage) == 0 then return nil, "restore_empty" end
     DriveLibrary.pending_restore = stage
-    if not DriveLibrary.exit_hooked then
-        DriveLibrary.exit_hooked = true
-        local Device = require("device")
-        local orig = Device.exit
-        Device.exit = function(dev, ...)
-            local own = G_reader_settings and G_reader_settings:readSetting(SETTINGS_KEY)
-            orig(dev, ...)
-            local pending = DriveLibrary.pending_restore
-            if pending then
-                DriveLibrary.pending_restore = nil
-                local ok, err = pcall(DriveLibrary.applyRestore, pending, DriveLibrary.restore_data_dir, own) -- data_dir nur in Tests gesetzt
-                if not ok then logger.err("DriveLibrary: restore failed", tostring(err)) end
-            end
-        end
-    end
     return true
 end
 
@@ -789,6 +831,11 @@ function DriveLibrary.applyRestore(stage, data_dir, own)
     end
     Sdr.remove(before)
     if not os.rename(tmp, before) then return nil, "before" end
+    -- Anmeldungen kommen nie aus der Sicherung (aeltere Staende koennen welche enthalten), die jetzigen bleiben
+    local ok_s, clean = pcall(Secrets.cleanDir, stage)
+    if not ok_s or not clean then return nil, "secrets" end
+    local ok_k, kept = pcall(Secrets.keepFrom, before, stage, DriveLibrary.SETTINGS_DIRS)
+    if not ok_k or not kept then return nil, "secrets" end
     -- 2. Dateien und Ordner aus dem Stand einsetzen
     local util = require("util")
     for _, rel in ipairs(DriveLibrary.SETTINGS_FILES) do
@@ -950,6 +997,7 @@ function DriveLibrary:onLocalMoved(from, to)
     local s = settings()
     s.pending_moves = s.pending_moves or {}
     table.insert(s.pending_moves, task)
+    if not online() and wifi_off_by_user() then return end -- bleibt gemerkt, autoRun holt es nach
     with_wifi(function() Job.add({ task }) end)
 end
 

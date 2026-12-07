@@ -65,7 +65,9 @@ end
 
 -- Eine Anfrage. Bei https immer mit Zertifikatspruefung.
 -- @return code, headers  oder nil, Fehlertext
+-- Api.may_continue: gesetzt im Hintergrund-Prozess; liefert false, sobald KOReader nicht mehr laeuft
 local function raw_request(req)
+    if Api.may_continue and not Api.may_continue() then return nil, "cancelled" end
     local params = {
         url = req.url, method = req.method or "GET", headers = req.headers or {},
         source = req.source, sink = req.sink, redirect = false,

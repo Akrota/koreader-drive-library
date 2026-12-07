@@ -2,10 +2,16 @@
 
 *Deutsche Fassung weiter unten.*
 
-## 0.6.0 (pre-release)
+## 0.6.0-beta.2 (pre-release)
+- **Fixed: no USB connection to the PC while a backup was running.** The plugin's background job kept running after KOReader had closed for the USB connection and kept the storage busy (message: `luajit`). It is now stopped when KOReader exits, and no automatic backup starts while KOReader's USB question is open. An interrupted backup is made up later.
+- **Fixed: Wi-Fi came back on after you had switched it off.** Automatic backups no longer switch it on in that case.
+- **Fixed: the settings backup could contain sign-in data of other plugins** that store it in KOReader's settings file (for example Readest or KOReader's progress sync). It is now removed before uploading where recognised. When restoring, the sign-ins on the device stay, also with older backups.
+- An interrupted settings backup no longer shows up in the list of backups to restore.
+
+## 0.6.0-beta.1 (pre-release)
 - **Back up new books to Drive without deleting them** (setting: off / while charging / on Wi-Fi, off by default). Books that are not in Drive yet are uploaded quietly in the background, with their `.sdr` folder. They stay on the device. If Drive already has a different file with the same name, nothing is overwritten.
-- **Back up settings** (off / daily / weekly, only while charging): KOReader's settings, reading statistics, history, gestures, collections and more go to `KOReader Library/.KOReader-Backup/<date>/`. The last 5 stay, older ones go to the Drive trash. Wi-Fi passwords, API keys and sign-in data are never included.
-- **Restore settings from Drive:** in the settings backup menu, "Restore a backup from Drive …" lists the saved backups. Pick one, and the plugin downloads it and restarts KOReader. The files are put in place only after KOReader has saved everything on exit, so nothing gets overwritten again. Your current settings are set aside on the device first, and "Go back to the settings before the restore" brings them back. Only the backed-up files are restored (never Wi-Fi passwords, API keys or the Drive sign-in), and the plugin's own settings stay as they are.
+- **Back up settings** (off / daily / weekly, only while charging): KOReader's settings, reading statistics, history, gestures, collections and more go to `KOReader Library/.KOReader-Backup/<date>/`. The last 5 stay, older ones go to the Drive trash. Wi-Fi passwords and the Drive sign-in are not included (sign-ins of other plugins: see beta.2).
+- **Restore settings from Drive:** in the settings backup menu, "Restore a backup from Drive …" lists the saved backups. Pick one, and the plugin downloads it and restarts KOReader. The files are put in place only after KOReader has saved everything on exit, so nothing gets overwritten again. Your current settings are set aside on the device first, and "Go back to the settings before the restore" brings them back. Only the backed-up files are restored (never Wi-Fi passwords or the Drive sign-in), and the plugin's own settings stay as they are.
 - **Rename and move, device and Drive stay the same.** In the cloud view long-press a book or folder → "Rename" or "Move …". Drive changes first, then the device (with reading progress). The other way round works too: rename or move something in KOReader's file manager and Drive follows, later if there is no Wi-Fi.
 ## 0.5.4
 - If no KOReader home folder is set, the plugin now uses the device's default folder (as KOReader does) instead of a Kobo-only path.
@@ -31,10 +37,16 @@
 
 # Deutsch
 
-## 0.6.0 (Vorabversion)
+## 0.6.0-beta.2 (Vorabversion)
+- **Behoben: keine USB-Verbindung zum PC, während eine Sicherung lief.** Der Hintergrund-Auftrag des Plugins lief weiter, nachdem KOReader sich für die USB-Verbindung beendet hatte, und hielt den Speicher belegt (Meldung: `luajit`). Er wird jetzt beendet, wenn KOReader sich beendet, und solange KOReaders USB-Frage offen ist, startet keine automatische Sicherung. Eine unterbrochene Sicherung wird später nachgeholt.
+- **Behoben: Das WLAN ging wieder an, nachdem man es ausgeschaltet hatte.** Automatische Sicherungen schalten es dann nicht mehr ein.
+- **Behoben: In der Einstellungs-Sicherung konnten Anmeldedaten anderer Plugins stehen,** die sie in KOReaders Einstellungsdatei ablegen (zum Beispiel Readest oder KOReaders Lesestand-Abgleich). Sie werden jetzt vor dem Hochladen entfernt, soweit das Plugin sie erkennt. Beim Zurückspielen bleiben die Anmeldungen auf dem Gerät, auch bei älteren Ständen.
+- Eine unterbrochene Einstellungs-Sicherung erscheint nicht mehr in der Liste zum Zurückspielen.
+
+## 0.6.0-beta.1 (Vorabversion)
 - **Neue Bücher in Drive sichern, ohne sie zu löschen** (Einstellung: aus / beim Laden / bei WLAN, ab Werk aus). Bücher, die noch nicht in Drive liegen, werden still im Hintergrund hochgeladen, samt `.sdr`-Ordner. Sie bleiben auf dem Gerät. Liegt in Drive schon eine andere Datei mit demselben Namen, wird nichts überschrieben.
-- **Einstellungen sichern** (aus / täglich / wöchentlich, nur am Ladekabel): KOReaders Einstellungen, Lesestatistik, Verlauf, Gesten, Sammlungen und mehr kommen nach `KOReader Library/.KOReader-Backup/<Datum>/`. Die letzten 5 bleiben, ältere kommen in den Drive-Papierkorb. WLAN-Passwörter, API-Schlüssel und Zugangsdaten sind nie dabei.
-- **Einstellungen aus Drive zurückspielen:** Im Menü der Einstellungs-Sicherung zeigt „Gesicherten Stand aus Drive laden …“ die gesicherten Stände. Einen wählen, das Plugin lädt ihn herunter und startet KOReader neu. Eingesetzt werden die Dateien erst, nachdem KOReader beim Beenden alles gespeichert hat, so wird nichts gleich wieder überschrieben. Der jetzige Stand wird vorher auf dem Gerät beiseitegelegt, „Stand vor dem Zurückspielen wiederherstellen“ holt ihn zurück. Zurückgespielt werden nur die gesicherten Dateien (nie WLAN-Passwörter, API-Schlüssel oder die Drive-Anmeldung), die Einstellungen des Plugins selbst bleiben, wie sie sind.
+- **Einstellungen sichern** (aus / täglich / wöchentlich, nur am Ladekabel): KOReaders Einstellungen, Lesestatistik, Verlauf, Gesten, Sammlungen und mehr kommen nach `KOReader Library/.KOReader-Backup/<Datum>/`. Die letzten 5 bleiben, ältere kommen in den Drive-Papierkorb. WLAN-Passwörter und die Drive-Anmeldung sind nicht dabei (Anmeldungen anderer Plugins: siehe beta.2).
+- **Einstellungen aus Drive zurückspielen:** Im Menü der Einstellungs-Sicherung zeigt „Gesicherten Stand aus Drive laden …“ die gesicherten Stände. Einen wählen, das Plugin lädt ihn herunter und startet KOReader neu. Eingesetzt werden die Dateien erst, nachdem KOReader beim Beenden alles gespeichert hat, so wird nichts gleich wieder überschrieben. Der jetzige Stand wird vorher auf dem Gerät beiseitegelegt, „Stand vor dem Zurückspielen wiederherstellen“ holt ihn zurück. Zurückgespielt werden nur die gesicherten Dateien (nie WLAN-Passwörter oder die Drive-Anmeldung), die Einstellungen des Plugins selbst bleiben, wie sie sind.
 - **Umbenennen und Verschieben, Gerät und Drive bleiben gleich.** In der Cloud-Ansicht lang auf ein Buch oder einen Ordner drücken → „Umbenennen“ oder „Verschieben …“. Erst ändert sich Drive, dann das Gerät (mit Lesestand). Umgekehrt geht es auch: Im Dateimanager von KOReader etwas umbenennen oder verschieben, Drive macht es nach, ohne WLAN später.
 
 ## 0.5.4

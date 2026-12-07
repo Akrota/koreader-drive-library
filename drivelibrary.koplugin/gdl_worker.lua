@@ -35,14 +35,21 @@ local ok, err = pcall(function()
     for k, v in pairs(task.api or {}) do Api[k] = v end -- Adressen/Groessen wie im Hauptprogramm (Tests)
     local Tasks = require("gdl_tasks")
 
+    -- Laeuft KOReader noch? Sonst abbrechen (auch vor jeder Anfrage): ein uebrig gebliebener Prozess
+    -- haelt den Speicher belegt und verhindert die USB-Verbindung zum PC.
+    local function parent_alive()
+        if not parent_pid or parent_pid == "" then return true end
+        local h = io.open("/proc/" .. parent_pid .. "/stat", "r")
+        if not h then return false end
+        local st = h:read("*a") or ""
+        h:close()
+        return not st:match("^%d+ %b() Z")
+    end
+    Api.may_continue = parent_alive
+
     local last = -1
     local function progress(stage, done, total)
-        -- KOReader beendet? Dann abbrechen.
-        if parent_pid then
-            local h = io.open("/proc/" .. parent_pid .. "/stat", "r")
-            if not h then return false end
-            h:close()
-        end
+        if not parent_alive() then return false end
         local now = os.time()
         if now ~= last then
             last = now
@@ -61,7 +68,7 @@ local ok, err = pcall(function()
         settingsrestore = Tasks.runSettingsRestore })[task.kind] or Tasks.runDownload
     local ok_r, result = pcall(run, task, progress)
     if not ok_r then result = { err = "unknown:" .. tostring(result) } end
-    write_result(result)
+    if parent_alive() then write_result(result) end
 end)
 if not ok then
     if not json then pcall(function() json = require("json") end) end
