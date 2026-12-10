@@ -11,7 +11,7 @@ Bücher und Comics auslagern und mit einem Tipp zurückholen.
 
 <a href="https://github.com/Akrota/koreader-drive-library/releases/latest/download/drivelibrary.koplugin.zip"><img src="docs/download-de.svg" height="46" alt="ZIP herunterladen"></a>
 
-[**Installieren**](#installieren) · [**Einrichtung**](#einrichtung-einmalig) · [**Problem melden**](../../issues) · [**English**](README.md)
+[**Installieren**](#installieren) · [**Einrichtung**](#einrichtung-einmalig) · [**Beta testen (0.6.0)**](https://github.com/Akrota/koreader-drive-library/releases/tag/v0.6.0-beta.2) · [**Problem melden**](../../issues) · [**English**](README.md)
 
 </div>
 

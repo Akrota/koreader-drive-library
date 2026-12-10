@@ -11,7 +11,7 @@ Move books and comics off the device, get them back with one tap.
 
 <a href="https://github.com/Akrota/koreader-drive-library/releases/latest/download/drivelibrary.koplugin.zip"><img src="docs/download.svg" height="46" alt="Download the ZIP"></a>
 
-[**Install**](#install) · [**Setup guide**](#setup-one-time) · [**Report a problem**](../../issues) · [**Deutsch**](README.de.md)
+[**Install**](#install) · [**Setup guide**](#setup-one-time) · [**Try the beta (0.6.0)**](https://github.com/Akrota/koreader-drive-library/releases/tag/v0.6.0-beta.2) · [**Report a problem**](../../issues) · [**Deutsch**](README.de.md)
 
 </div>
 
